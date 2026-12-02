@@ -439,6 +439,8 @@ export const dev = (program: Program) =>
 
         clear();
         await printHeader({ console: true, hint: "ready!" });
+        // Node 26 throws if useFunctions is read while this circular import is still evaluating.
+        await import("../../constructs/Function.js");
         await Promise.all([
           useStackBuilder(),
           useMetadataCache(),

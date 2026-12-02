@@ -226,7 +226,8 @@ export interface SsrSiteProps {
     | "nodejs18.x"
     | "nodejs20.x"
     | "nodejs22.x"
-    | "nodejs24.x";
+    | "nodejs24.x"
+    | "nodejs26.x";
   /**
    * Used to configure nodejs function properties
    */
@@ -1579,7 +1580,7 @@ function handler(event) {
   }
 
   protected useCloudFrontFunctionHostHeaderInjection() {
-    return `request.headers["x-forwarded-host"] = request.headers.host;`;
+    return `if (!request.headers["x-forwarded-host"]) { request.headers["x-forwarded-host"] = request.headers.host; }`;
   }
 
   protected abstract plan(bucket: Bucket): ReturnType<typeof this.validatePlan>;

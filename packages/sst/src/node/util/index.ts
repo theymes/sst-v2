@@ -160,7 +160,7 @@ async function loadSecrets(paths: string[]) {
         Names: chunk,
         WithDecryption: true,
       });
-      const result = await ssm.send(command);
+      const result = await sendWithSkewRetry(command);
       validParams.push(...(result.Parameters || []));
       invalidParams.push(...(result.InvalidParameters || []));
     })
@@ -247,4 +247,43 @@ function buildMissingBuiltInEnvError() {
 
   // Unknown environment => client-side code
   return `Cannot access bound resources. This usually happens if the "sst/node" package is used on the client-side. Ensure that it's only called in your server functions.`;
+}
+
+function isSignatureSkewError(err: unknown) {
+  if (typeof err !== "object" || err === null) {
+    return false;
+  }
+  const name = "name" in err && typeof err.name === "string" ? err.name : "";
+  const code =
+    "Code" in err && typeof err.Code === "string"
+      ? err.Code
+      : "code" in err && typeof err.code === "string"
+        ? err.code
+        : "";
+  const value = name !== "" ? name : code;
+  return (
+    value === "InvalidSignatureException" ||
+    value === "SignatureExpired" ||
+    value === "SignatureDoesNotMatch"
+  );
+}
+
+async function sendWithSkewRetry(command: GetParametersCommand) {
+  try {
+    console.log("Fetching secrets from SSM", new Date().toISOString());
+    return await ssm.send(command);
+  } catch (err) {
+    console.log(
+      "Error fetching secrets from SSM",
+      new Date().toISOString(),
+      err,
+    );
+    if (isSignatureSkewError(err)) {
+      // Optional tiny pause lets the clock skew correction settle after the first response.
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      console.log("Retrying fetch secrets from SSM", new Date().toISOString());
+      return ssm.send(command);
+    }
+    throw err;
+  }
 }

@@ -132,7 +132,8 @@ export interface NextjsSiteProps {
         | "nodejs18.x"
         | "nodejs20.x"
         | "nodejs22.x"
-        | "nodejs24.x";
+        | "nodejs24.x"
+        | "nodejs26.x";
     };
   };
   /**

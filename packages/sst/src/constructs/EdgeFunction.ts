@@ -63,7 +63,8 @@ export interface EdgeFunctionProps {
     | "nodejs18.x"
     | "nodejs20.x"
     | "nodejs22.x"
-    | "nodejs24.x";
+    | "nodejs24.x"
+    | "nodejs26.x";
   timeout?: number | Duration;
   memorySize?: number | Size;
   permissions?: Permissions;
@@ -528,7 +529,9 @@ export class EdgeFunction extends Construct {
             S3Key: assetKey,
           },
           Runtime:
-            runtime === "nodejs24.x"
+            runtime === "nodejs26.x"
+              ? Runtime.NODEJS_26_X.name
+              : runtime === "nodejs24.x"
               ? Runtime.NODEJS_24_X.name
               : runtime === "nodejs22.x"
               ? Runtime.NODEJS_22_X.name

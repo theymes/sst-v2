@@ -157,6 +157,7 @@ export interface JobProps {
     | "nodejs20.x"
     | "nodejs22.x"
     | "nodejs24.x"
+    | "nodejs26.x"
     | "container";
   /**
    * For "nodejs" runtime, point to the entry point and handler function.
@@ -663,9 +664,19 @@ export class Job extends Construct implements SSTConstruct {
           "nodejs24.x": "amazon/aws-lambda-nodejs:24",
         },
       };
+      const images = dockerImageMap[architecture ?? "x86_64"];
+      const imageName =
+        runtime === "nodejs" ||
+        runtime === "nodejs16.x" ||
+        runtime === "nodejs18.x" ||
+        runtime === "nodejs20.x" ||
+        runtime === "nodejs22.x" ||
+        runtime === "nodejs24.x"
+          ? images[runtime]
+          : images["nodejs24.x"];
       const image = LinuxBuildImage.fromDockerRegistry(
         // ARM images can be found here https://hub.docker.com/r/amazon/aws-lambda-nodejs
-        dockerImageMap[architecture ?? "x86_64"][runtime ?? "nodejs24.x"]
+        imageName
       );
       project.environment = {
         ...project.environment,

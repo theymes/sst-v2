@@ -52,7 +52,7 @@ export async function load(input: string, shallow?: boolean) {
           ...pkg.devDependencies,
           ...pkg.dependencies,
           ...pkg.peerDependencies,
-        }),
+        }).filter((dependencyName) => !dependencyName.startsWith("@theymes/")),
       ],
       plugins: [
         {

@@ -736,7 +736,7 @@ export class Service extends Construct implements SSTConstruct {
           await this.createNixpacksBuilder();
           dockerfile = await this.runNixpacksBuild();
         }
-        await this.runDockerBuild(dockerfile);
+        // await this.runDockerBuild(dockerfile);
         this.updateContainerImage(dockerfile, taskDefinition, container);
       }
 

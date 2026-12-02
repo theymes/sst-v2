@@ -14,6 +14,15 @@ import { Logger } from "../../logger.js";
 import { findAbove, findBelow } from "../../util/fs.js";
 import { lazy } from "../../util/lazy.js";
 
+// Lambda copies NODE_OPTIONS into the local worker. Node 26 rejects --tls-cipher-list there.
+function nodeOptionsForWorker(nodeOptions: string) {
+  const disallowed = /^(?:--tls-cipher-list(?:=.*)?|--use-openssl-ca)$/;
+  const kept = nodeOptions
+    .match(/(?:[^\s"]+|"[^"]*")+/g)
+    ?.filter((part) => !disallowed.test(part));
+  return kept?.join(" ") ?? "";
+}
+
 export const useNodeHandler = (): RuntimeHandler => {
   const rebuildCache: Record<
     string,
@@ -44,15 +53,24 @@ export const useNodeHandler = (): RuntimeHandler => {
     startWorker: async (input) => {
       const workers = await useRuntimeWorkers();
       new Promise(async () => {
+        const environment: Record<string, string> = {
+          ...input.environment,
+          IS_LOCAL: "true",
+        };
+        if (typeof environment.NODE_OPTIONS === "string") {
+          const nodeOptions = nodeOptionsForWorker(environment.NODE_OPTIONS);
+          if (nodeOptions) {
+            environment.NODE_OPTIONS = nodeOptions;
+          } else {
+            delete environment.NODE_OPTIONS;
+          }
+        }
         const worker = new Worker(
           url.fileURLToPath(
             new URL("../../support/nodejs-runtime/index.mjs", import.meta.url)
           ),
           {
-            env: {
-              ...input.environment,
-              IS_LOCAL: "true",
-            },
+            env: environment,
             execArgv: ["--enable-source-maps"],
             workerData: input,
             stderr: true,

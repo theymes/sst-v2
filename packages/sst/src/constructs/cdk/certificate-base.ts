@@ -10,6 +10,10 @@ import { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 export abstract class CertificateBase extends Resource implements ICertificate {
   public abstract readonly certificateArn: string;
 
+  public get certificateRef() {
+    return { certificateArn: this.certificateArn };
+  }
+
   /**
    * If the certificate is provisionned in a different region than the
    * containing stack, this should be the region in which the certificate lives
