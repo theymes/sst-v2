@@ -16,20 +16,39 @@ import {
 import { VisibleError } from "../error.js";
 
 export async function publishAssets(stacks: CloudFormationStackArtifact[]) {
+  const startedAt = Date.now();
   Logger.debug("Publishing assets");
   const { cdk } = useProject().config;
+  const deployment = await createCdkDeployments();
+  const concurrency = assetConcurrency();
 
-  const results: Record<string, any> = {};
-  for (const stackArtifact of stacks) {
+  const prepared = await runPool(stacks, concurrency, async (stackArtifact) => {
     const cfnStack = await getCloudFormationStack(stackArtifact);
     await addInUseExports(stackArtifact, cfnStack);
-    const deployment = await createCdkDeployments();
-    await buildAndPublishAssets(deployment, stackArtifact);
-    results[stackArtifact.stackName] = {
-      isUpdate: cfnStack && cfnStack.StackStatus !== "REVIEW_IN_PROGRESS",
-      params: await buildCloudFormationStackParams(deployment, stackArtifact, cdk),
+    return { stackArtifact, cfnStack };
+  });
+  const published = await publishBuiltAssets(deployment, stacks, concurrency);
+
+  const results: Record<string, any> = {};
+  for (const preparedStack of prepared) {
+    results[preparedStack.stackArtifact.stackName] = {
+      isUpdate:
+        preparedStack.cfnStack &&
+        preparedStack.cfnStack.StackStatus !== "REVIEW_IN_PROGRESS",
+      params: await buildCloudFormationStackParams(
+        deployment,
+        preparedStack.stackArtifact,
+        cdk,
+      ),
     };
   }
+  Logger.debug(
+    "Published assets",
+    `${stacks.length} stacks`,
+    `${published.assetCount} assets`,
+    `${published.uniqueObjectCount} unique objects`,
+    `${Date.now() - startedAt}ms`,
+  );
   return results;
 }
 
@@ -114,7 +133,7 @@ export async function deploy(
       status: "PUBLISH_ASSETS_IN_PROGRESS",
     });
     const deployment = await createCdkDeployments();
-    await buildAndPublishAssets(deployment, stack);
+    await publishBuiltAssets(deployment, [stack], assetConcurrency());
 
     if (
       cfnStack?.StackStatus === "ROLLBACK_COMPLETE" ||
@@ -282,30 +301,175 @@ async function importToolkitAssetManifest() {
   );
 }
 
-async function buildAndPublishAssets(
-  deployment: any,
-  stackArtifact: CloudFormationStackArtifact
+const DEFAULT_ASSET_CONCURRENCY = 20;
+
+type AssetPublishOptions = {
+  stack: CloudFormationStackArtifact;
+  roleArn: string | undefined;
+  stackName: string;
+};
+
+type AssetWork = {
+  options: AssetPublishOptions;
+  manifest: { entries: readonly ManifestEntry[] };
+  entry: ManifestEntry;
+};
+
+type ManifestEntry = {
+  type: string;
+  destination: {
+    bucketName?: string;
+    objectKey?: string;
+  };
+};
+
+type BootstrapCheck = {
+  stack: CloudFormationStackArtifact;
+  requiresBootstrapStackVersion: number | undefined;
+  bootstrapStackVersionSsmParameter: string | undefined;
+};
+
+function assetConcurrency() {
+  const raw = process.env.SST_ASSET_CONCURRENCY;
+  if (raw === undefined || raw === "") {
+    return DEFAULT_ASSET_CONCURRENCY;
+  }
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new VisibleError(
+      `SST_ASSET_CONCURRENCY must be a positive integer, got ${raw}`,
+    );
+  }
+  return parsed;
+}
+
+async function runPool<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
 ) {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const runnerCount = Math.min(concurrency, items.length);
+  await Promise.all(
+    Array.from({ length: runnerCount }, async () => {
+      while (next < items.length) {
+        const index = next;
+        next += 1;
+        results[index] = await worker(items[index]);
+      }
+    }),
+  );
+  return results;
+}
+
+async function publishBuiltAssets(
+  deployment: any,
+  stacks: readonly CloudFormationStackArtifact[],
+  concurrency: number,
+) {
+  const startedAt = Date.now();
+  const collected = await collectAssetWork(stacks);
+  await runPool(collected.bootstraps, concurrency, async (check) => {
+    const env = await deployment.envs.accessStackForReadOnlyStackOperations(
+      check.stack,
+    );
+    await deployment.validateBootstrapStackVersion(
+      check.stack.stackName,
+      check.requiresBootstrapStackVersion,
+      check.bootstrapStackVersionSsmParameter,
+      env.resources,
+    );
+  });
+  const unique = dedupeAssetWork(collected.work);
+  await runPool(unique, concurrency, async (item) => {
+    await deployment.buildSingleAsset(
+      "no-version-validation",
+      item.manifest,
+      item.entry,
+      item.options,
+    );
+    await deployment.publishSingleAsset(item.manifest, item.entry, item.options);
+  });
+  Logger.debug(
+    "Published assets",
+    `${stacks.length} stacks`,
+    `${collected.work.length} assets`,
+    `${unique.length} unique objects`,
+    `${Date.now() - startedAt}ms`,
+  );
+  return {
+    assetCount: collected.work.length,
+    uniqueObjectCount: unique.length,
+  };
+}
+
+async function collectAssetWork(stacks: readonly CloudFormationStackArtifact[]) {
   const { AssetManifestArtifact } = await import("aws-cdk-lib/cx-api");
   const { AssetManifest } = await importToolkitAssetManifest();
-  for (const artifact of stackArtifact.dependencies) {
-    if (!AssetManifestArtifact.isAssetManifestArtifact(artifact)) continue;
-    const manifest = AssetManifest.fromFile(artifact.file);
+  const work: AssetWork[] = [];
+  const bootstraps: BootstrapCheck[] = [];
+  const seenStacks = new Set<string>();
 
-    for (const entry of manifest.entries) {
-      await deployment.buildSingleAsset(artifact, manifest, entry, {
-        stack: stackArtifact,
-        roleArn: stackArtifact.cloudFormationExecutionRoleArn,
-        stackName: stackArtifact.stackName,
-      });
-
-      await deployment.publishSingleAsset(manifest, entry, {
-        stack: stackArtifact,
-        roleArn: stackArtifact.cloudFormationExecutionRoleArn,
-        stackName: stackArtifact.stackName,
-      });
+  for (const stack of stacks) {
+    for (const artifact of stack.dependencies) {
+      if (!AssetManifestArtifact.isAssetManifestArtifact(artifact)) {
+        continue;
+      }
+      if (!seenStacks.has(stack.stackName)) {
+        seenStacks.add(stack.stackName);
+        bootstraps.push({
+          stack,
+          requiresBootstrapStackVersion: artifact.requiresBootstrapStackVersion,
+          bootstrapStackVersionSsmParameter:
+            artifact.bootstrapStackVersionSsmParameter,
+        });
+      }
+      const manifest = AssetManifest.fromFile(artifact.file);
+      for (const entry of manifest.entries) {
+        work.push({
+          manifest,
+          entry,
+          options: {
+            stack,
+            roleArn: stack.cloudFormationExecutionRoleArn,
+            stackName: stack.stackName,
+          },
+        });
+      }
     }
   }
+
+  return { work, bootstraps };
+}
+
+function dedupeAssetWork(work: readonly AssetWork[]) {
+  const seen = new Set<string>();
+  const unique: AssetWork[] = [];
+  for (const item of work) {
+    const key = fileDestinationKey(item.entry);
+    if (key === null) {
+      unique.push(item);
+      continue;
+    }
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    unique.push(item);
+  }
+  return unique;
+}
+
+function fileDestinationKey(entry: ManifestEntry) {
+  if (entry.type !== "file") {
+    return null;
+  }
+  const { bucketName, objectKey } = entry.destination;
+  if (bucketName === undefined || objectKey === undefined) {
+    return null;
+  }
+  return `${bucketName}/${objectKey}`;
 }
 
 async function buildCloudFormationStackParams(
