@@ -8,15 +8,23 @@ var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
   get: (a5, b5) => (typeof require !== "undefined" ? require : a5)[b5]
 }) : x)(function(x) {
-  if (typeof require !== "undefined")
-    return require.apply(this, arguments);
+  if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
-var __esm = (fn, res) => function __init() {
-  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e5) {
+    throw err = [e5], e5;
+  }
 };
 var __commonJS = (cb, mod) => function __require2() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e5) {
+    throw mod = 0, e5;
+  }
 };
 var __export = (target, all) => {
   for (var name in all)
@@ -2918,7 +2926,7 @@ var init_ListSchema = __esm({
   "../../node_modules/.pnpm/@smithy+core@3.41.1/node_modules/@smithy/core/dist-es/submodules/schema/schemas/ListSchema.js"() {
     init_Schema();
     ListSchema = class _ListSchema extends Schema {
-      static symbol = Symbol.for("@smithy/lis");
+      static symbol = /* @__PURE__ */ Symbol.for("@smithy/lis");
       valueSchema;
       symbol = _ListSchema.symbol;
     };
@@ -2937,7 +2945,7 @@ var init_MapSchema = __esm({
   "../../node_modules/.pnpm/@smithy+core@3.41.1/node_modules/@smithy/core/dist-es/submodules/schema/schemas/MapSchema.js"() {
     init_Schema();
     MapSchema = class _MapSchema extends Schema {
-      static symbol = Symbol.for("@smithy/map");
+      static symbol = /* @__PURE__ */ Symbol.for("@smithy/map");
       keySchema;
       valueSchema;
       symbol = _MapSchema.symbol;
@@ -2958,7 +2966,7 @@ var init_OperationSchema = __esm({
   "../../node_modules/.pnpm/@smithy+core@3.41.1/node_modules/@smithy/core/dist-es/submodules/schema/schemas/OperationSchema.js"() {
     init_Schema();
     OperationSchema = class _OperationSchema extends Schema {
-      static symbol = Symbol.for("@smithy/ope");
+      static symbol = /* @__PURE__ */ Symbol.for("@smithy/ope");
       input;
       output;
       symbol = _OperationSchema.symbol;
@@ -2979,7 +2987,7 @@ var init_StructureSchema = __esm({
   "../../node_modules/.pnpm/@smithy+core@3.41.1/node_modules/@smithy/core/dist-es/submodules/schema/schemas/StructureSchema.js"() {
     init_Schema();
     StructureSchema = class _StructureSchema extends Schema {
-      static symbol = Symbol.for("@smithy/str");
+      static symbol = /* @__PURE__ */ Symbol.for("@smithy/str");
       memberNames;
       memberList;
       symbol = _StructureSchema.symbol;
@@ -3001,7 +3009,7 @@ var init_ErrorSchema = __esm({
     init_Schema();
     init_StructureSchema();
     ErrorSchema = class _ErrorSchema extends StructureSchema {
-      static symbol = Symbol.for("@smithy/err");
+      static symbol = /* @__PURE__ */ Symbol.for("@smithy/err");
       ctor;
       symbol = _ErrorSchema.symbol;
     };
@@ -3066,15 +3074,15 @@ var init_NormalizedSchema = __esm({
     init_deref();
     init_translateTraits();
     anno = {
-      it: Symbol.for("@smithy/nor-struct-it"),
-      ns: Symbol.for("@smithy/ns")
+      it: /* @__PURE__ */ Symbol.for("@smithy/nor-struct-it"),
+      ns: /* @__PURE__ */ Symbol.for("@smithy/ns")
     };
     simpleSchemaCacheN = [];
     simpleSchemaCacheS = {};
     NormalizedSchema = class _NormalizedSchema {
       ref;
       memberName;
-      static symbol = Symbol.for("@smithy/nor");
+      static symbol = /* @__PURE__ */ Symbol.for("@smithy/nor");
       symbol = _NormalizedSchema.symbol;
       name;
       schema;
@@ -3344,7 +3352,7 @@ var init_SimpleSchema = __esm({
   "../../node_modules/.pnpm/@smithy+core@3.41.1/node_modules/@smithy/core/dist-es/submodules/schema/schemas/SimpleSchema.js"() {
     init_Schema();
     SimpleSchema = class _SimpleSchema extends Schema {
-      static symbol = Symbol.for("@smithy/sim");
+      static symbol = /* @__PURE__ */ Symbol.for("@smithy/sim");
       schemaRef;
       symbol = _SimpleSchema.symbol;
     };
@@ -3605,7 +3613,7 @@ var init_command = __esm({
     init_MiddlewareStack();
     init_schemaLogFilter();
     init_schema();
-    operationEventStreamMarker = Symbol.for("@smithy/op-event-stream");
+    operationEventStreamMarker = /* @__PURE__ */ Symbol.for("@smithy/op-event-stream");
     Command = class {
       middlewareStack = constructStack();
       schema;
@@ -7224,9 +7232,9 @@ var init_HttpBindingNormalizedSchema = __esm({
   "../../node_modules/.pnpm/@smithy+core@3.41.1/node_modules/@smithy/core/dist-es/submodules/protocols/HttpBindingNormalizedSchema.js"() {
     init_schema();
     init_serde();
-    HTTP_BINDINGS = Symbol.for("@smithy/schema-x");
+    HTTP_BINDINGS = /* @__PURE__ */ Symbol.for("@smithy/schema-x");
     HttpBindingNormalizedSchema = class _HttpBindingNormalizedSchema extends NormalizedSchema {
-      static identity = Symbol.for("@smithy/HttpBindingNormalizedSchema");
+      static identity = /* @__PURE__ */ Symbol.for("@smithy/HttpBindingNormalizedSchema");
       identity = _HttpBindingNormalizedSchema.identity;
       bindings;
       constructor(schema) {
@@ -8892,7 +8900,7 @@ var init_EventStreamSerde = __esm({
         const unionSchema = requestSchema.getMemberSchema(eventStreamMember);
         const serializer = this.serializer;
         const defaultContentType = this.defaultContentType;
-        const initialRequestMarker = Symbol("initialRequestMarker");
+        const initialRequestMarker = /* @__PURE__ */ Symbol("initialRequestMarker");
         const eventStreamIterable = {
           async *[Symbol.asyncIterator]() {
             if (initialRequest) {
@@ -8949,7 +8957,7 @@ var init_EventStreamSerde = __esm({
         const eventStreamMember = responseSchema.getEventStreamMember();
         const unionSchema = responseSchema.getMemberSchema(eventStreamMember);
         const memberSchemas = unionSchema.getMemberSchemas();
-        const initialResponseMarker = Symbol("initialResponseMarker");
+        const initialResponseMarker = /* @__PURE__ */ Symbol("initialResponseMarker");
         const asyncIterable = marshaller.deserialize(response.body, async (event) => {
           let unionMember = "";
           for (const key in event) {
@@ -9362,6 +9370,11 @@ var init_HttpProtocol = __esm({
         throw new Error(`@smithy/core/protocols - ${this.constructor.name} getDefaultContentType() implementation missing.`);
       }
       async deserializeHttpMessage(schema, context, response, arg4, arg5) {
+        void schema;
+        void context;
+        void response;
+        void arg4;
+        void arg5;
         return [];
       }
       getEventStreamMarshaller() {
@@ -10268,10 +10281,10 @@ var init_httpExtensionConfiguration = __esm({
   "../../node_modules/.pnpm/@smithy+core@3.41.1/node_modules/@smithy/core/dist-es/submodules/protocols/protocol-http/extensions/httpExtensionConfiguration.js"() {
     getHttpHandlerExtensionConfiguration = (runtimeConfig) => {
       if (runtimeConfig.logger && runtimeConfig.logger.constructor?.name !== "NoOpLogger") {
-        runtimeConfig.requestHandler?.updateHttpClientConfig?.(Symbol.for("logger"), runtimeConfig.logger);
+        runtimeConfig.requestHandler?.updateHttpClientConfig?.(/* @__PURE__ */ Symbol.for("logger"), runtimeConfig.logger);
       }
       if (runtimeConfig.defaultSocketTimeout) {
-        runtimeConfig.requestHandler?.updateHttpClientConfig?.(Symbol.for("@smithy/defaultSocketTimeout"), runtimeConfig.defaultSocketTimeout);
+        runtimeConfig.requestHandler?.updateHttpClientConfig?.(/* @__PURE__ */ Symbol.for("@smithy/defaultSocketTimeout"), runtimeConfig.defaultSocketTimeout);
       }
       return {
         setHttpHandler(handler2) {
@@ -10614,7 +10627,7 @@ var REVIVER_SYMBOL;
 var init_needsReviver = __esm({
   "../../node_modules/.pnpm/@smithy+core@3.41.1/node_modules/@smithy/core/dist-es/submodules/protocols/json/needsReviver.js"() {
     init_schema();
-    REVIVER_SYMBOL = Symbol.for("@aws-sdk/reviver");
+    REVIVER_SYMBOL = /* @__PURE__ */ Symbol.for("@aws-sdk/reviver");
   }
 });
 
@@ -12351,12 +12364,12 @@ var PROTECTED_KEYS, NO_GLOBAL_AWS_LAMBDA, InvokeStoreBase, InvokeStoreSingle, In
 var init_invoke_store = __esm({
   "../../node_modules/.pnpm/@aws+lambda-invoke-store@0.3.0/node_modules/@aws/lambda-invoke-store/dist-es/invoke-store.js"() {
     PROTECTED_KEYS = {
-      REQUEST_ID: Symbol.for("_AWS_LAMBDA_REQUEST_ID"),
-      X_RAY_TRACE_ID: Symbol.for("_AWS_LAMBDA_X_RAY_TRACE_ID"),
-      TENANT_ID: Symbol.for("_AWS_LAMBDA_TENANT_ID"),
-      TRACEPARENT: Symbol.for("_AWS_LAMBDA_TRACEPARENT"),
-      TRACESTATE: Symbol.for("_AWS_LAMBDA_TRACESTATE"),
-      BAGGAGE: Symbol.for("_AWS_LAMBDA_BAGGAGE")
+      REQUEST_ID: /* @__PURE__ */ Symbol.for("_AWS_LAMBDA_REQUEST_ID"),
+      X_RAY_TRACE_ID: /* @__PURE__ */ Symbol.for("_AWS_LAMBDA_X_RAY_TRACE_ID"),
+      TENANT_ID: /* @__PURE__ */ Symbol.for("_AWS_LAMBDA_TENANT_ID"),
+      TRACEPARENT: /* @__PURE__ */ Symbol.for("_AWS_LAMBDA_TRACEPARENT"),
+      TRACESTATE: /* @__PURE__ */ Symbol.for("_AWS_LAMBDA_TRACESTATE"),
+      BAGGAGE: /* @__PURE__ */ Symbol.for("_AWS_LAMBDA_BAGGAGE")
     };
     NO_GLOBAL_AWS_LAMBDA = ["true", "1"].includes(process.env?.AWS_LAMBDA_NODEJS_NO_GLOBAL_AWSLAMBDA ?? "");
     if (!NO_GLOBAL_AWS_LAMBDA) {
@@ -14737,14 +14750,13 @@ var init_nodeAppIdConfigOptions = __esm({
 // ../../node_modules/.pnpm/bowser@2.11.0/node_modules/bowser/es5.js
 var require_es5 = __commonJS({
   "../../node_modules/.pnpm/bowser@2.11.0/node_modules/bowser/es5.js"(exports, module) {
-    !function(e5, t) {
+    !(function(e5, t) {
       "object" == typeof exports && "object" == typeof module ? module.exports = t() : "function" == typeof define && define.amd ? define([], t) : "object" == typeof exports ? exports.bowser = t() : e5.bowser = t();
-    }(exports, function() {
-      return function(e5) {
+    })(exports, (function() {
+      return (function(e5) {
         var t = {};
         function r5(n3) {
-          if (t[n3])
-            return t[n3].exports;
+          if (t[n3]) return t[n3].exports;
           var i5 = t[n3] = { i: n3, l: false, exports: {} };
           return e5[n3].call(i5.exports, i5, i5.exports, r5), i5.l = true, i5.exports;
         }
@@ -14753,16 +14765,12 @@ var require_es5 = __commonJS({
         }, r5.r = function(e6) {
           "undefined" != typeof Symbol && Symbol.toStringTag && Object.defineProperty(e6, Symbol.toStringTag, { value: "Module" }), Object.defineProperty(e6, "__esModule", { value: true });
         }, r5.t = function(e6, t2) {
-          if (1 & t2 && (e6 = r5(e6)), 8 & t2)
-            return e6;
-          if (4 & t2 && "object" == typeof e6 && e6 && e6.__esModule)
-            return e6;
+          if (1 & t2 && (e6 = r5(e6)), 8 & t2) return e6;
+          if (4 & t2 && "object" == typeof e6 && e6 && e6.__esModule) return e6;
           var n3 = /* @__PURE__ */ Object.create(null);
-          if (r5.r(n3), Object.defineProperty(n3, "default", { enumerable: true, value: e6 }), 2 & t2 && "string" != typeof e6)
-            for (var i5 in e6)
-              r5.d(n3, i5, function(t3) {
-                return e6[t3];
-              }.bind(null, i5));
+          if (r5.r(n3), Object.defineProperty(n3, "default", { enumerable: true, value: e6 }), 2 & t2 && "string" != typeof e6) for (var i5 in e6) r5.d(n3, i5, function(t3) {
+            return e6[t3];
+          }.bind(null, i5));
           return n3;
         }, r5.n = function(e6) {
           var t2 = e6 && e6.__esModule ? function() {
@@ -14774,10 +14782,10 @@ var require_es5 = __commonJS({
         }, r5.o = function(e6, t2) {
           return Object.prototype.hasOwnProperty.call(e6, t2);
         }, r5.p = "", r5(r5.s = 90);
-      }({ 17: function(e5, t, r5) {
+      })({ 17: function(e5, t, r5) {
         "use strict";
         t.__esModule = true, t.default = void 0;
-        var n3 = r5(18), i5 = function() {
+        var n3 = r5(18), i5 = (function() {
           function e6() {
           }
           return e6.getFirstMatch = function(e7, t2) {
@@ -14787,8 +14795,7 @@ var require_es5 = __commonJS({
             var r6 = t2.match(e7);
             return r6 && r6.length > 1 && r6[2] || "";
           }, e6.matchAndReturnConst = function(e7, t2, r6) {
-            if (e7.test(t2))
-              return r6;
+            if (e7.test(t2)) return r6;
           }, e6.getWindowsVersionName = function(e7) {
             switch (e7) {
               case "NT":
@@ -14815,98 +14822,86 @@ var require_es5 = __commonJS({
                 return;
             }
           }, e6.getMacOSVersionName = function(e7) {
-            var t2 = e7.split(".").splice(0, 2).map(function(e8) {
+            var t2 = e7.split(".").splice(0, 2).map((function(e8) {
               return parseInt(e8, 10) || 0;
-            });
-            if (t2.push(0), 10 === t2[0])
-              switch (t2[1]) {
-                case 5:
-                  return "Leopard";
-                case 6:
-                  return "Snow Leopard";
-                case 7:
-                  return "Lion";
-                case 8:
-                  return "Mountain Lion";
-                case 9:
-                  return "Mavericks";
-                case 10:
-                  return "Yosemite";
-                case 11:
-                  return "El Capitan";
-                case 12:
-                  return "Sierra";
-                case 13:
-                  return "High Sierra";
-                case 14:
-                  return "Mojave";
-                case 15:
-                  return "Catalina";
-                default:
-                  return;
-              }
+            }));
+            if (t2.push(0), 10 === t2[0]) switch (t2[1]) {
+              case 5:
+                return "Leopard";
+              case 6:
+                return "Snow Leopard";
+              case 7:
+                return "Lion";
+              case 8:
+                return "Mountain Lion";
+              case 9:
+                return "Mavericks";
+              case 10:
+                return "Yosemite";
+              case 11:
+                return "El Capitan";
+              case 12:
+                return "Sierra";
+              case 13:
+                return "High Sierra";
+              case 14:
+                return "Mojave";
+              case 15:
+                return "Catalina";
+              default:
+                return;
+            }
           }, e6.getAndroidVersionName = function(e7) {
-            var t2 = e7.split(".").splice(0, 2).map(function(e8) {
+            var t2 = e7.split(".").splice(0, 2).map((function(e8) {
               return parseInt(e8, 10) || 0;
-            });
-            if (t2.push(0), !(1 === t2[0] && t2[1] < 5))
-              return 1 === t2[0] && t2[1] < 6 ? "Cupcake" : 1 === t2[0] && t2[1] >= 6 ? "Donut" : 2 === t2[0] && t2[1] < 2 ? "Eclair" : 2 === t2[0] && 2 === t2[1] ? "Froyo" : 2 === t2[0] && t2[1] > 2 ? "Gingerbread" : 3 === t2[0] ? "Honeycomb" : 4 === t2[0] && t2[1] < 1 ? "Ice Cream Sandwich" : 4 === t2[0] && t2[1] < 4 ? "Jelly Bean" : 4 === t2[0] && t2[1] >= 4 ? "KitKat" : 5 === t2[0] ? "Lollipop" : 6 === t2[0] ? "Marshmallow" : 7 === t2[0] ? "Nougat" : 8 === t2[0] ? "Oreo" : 9 === t2[0] ? "Pie" : void 0;
+            }));
+            if (t2.push(0), !(1 === t2[0] && t2[1] < 5)) return 1 === t2[0] && t2[1] < 6 ? "Cupcake" : 1 === t2[0] && t2[1] >= 6 ? "Donut" : 2 === t2[0] && t2[1] < 2 ? "Eclair" : 2 === t2[0] && 2 === t2[1] ? "Froyo" : 2 === t2[0] && t2[1] > 2 ? "Gingerbread" : 3 === t2[0] ? "Honeycomb" : 4 === t2[0] && t2[1] < 1 ? "Ice Cream Sandwich" : 4 === t2[0] && t2[1] < 4 ? "Jelly Bean" : 4 === t2[0] && t2[1] >= 4 ? "KitKat" : 5 === t2[0] ? "Lollipop" : 6 === t2[0] ? "Marshmallow" : 7 === t2[0] ? "Nougat" : 8 === t2[0] ? "Oreo" : 9 === t2[0] ? "Pie" : void 0;
           }, e6.getVersionPrecision = function(e7) {
             return e7.split(".").length;
           }, e6.compareVersions = function(t2, r6, n4) {
             void 0 === n4 && (n4 = false);
-            var i6 = e6.getVersionPrecision(t2), s2 = e6.getVersionPrecision(r6), a5 = Math.max(i6, s2), o3 = 0, u = e6.map([t2, r6], function(t3) {
+            var i6 = e6.getVersionPrecision(t2), s2 = e6.getVersionPrecision(r6), a5 = Math.max(i6, s2), o3 = 0, u = e6.map([t2, r6], (function(t3) {
               var r7 = a5 - e6.getVersionPrecision(t3), n5 = t3 + new Array(r7 + 1).join(".0");
-              return e6.map(n5.split("."), function(e7) {
+              return e6.map(n5.split("."), (function(e7) {
                 return new Array(20 - e7.length).join("0") + e7;
-              }).reverse();
-            });
+              })).reverse();
+            }));
             for (n4 && (o3 = a5 - Math.min(i6, s2)), a5 -= 1; a5 >= o3; ) {
-              if (u[0][a5] > u[1][a5])
-                return 1;
+              if (u[0][a5] > u[1][a5]) return 1;
               if (u[0][a5] === u[1][a5]) {
-                if (a5 === o3)
-                  return 0;
+                if (a5 === o3) return 0;
                 a5 -= 1;
-              } else if (u[0][a5] < u[1][a5])
-                return -1;
+              } else if (u[0][a5] < u[1][a5]) return -1;
             }
           }, e6.map = function(e7, t2) {
             var r6, n4 = [];
-            if (Array.prototype.map)
-              return Array.prototype.map.call(e7, t2);
-            for (r6 = 0; r6 < e7.length; r6 += 1)
-              n4.push(t2(e7[r6]));
+            if (Array.prototype.map) return Array.prototype.map.call(e7, t2);
+            for (r6 = 0; r6 < e7.length; r6 += 1) n4.push(t2(e7[r6]));
             return n4;
           }, e6.find = function(e7, t2) {
             var r6, n4;
-            if (Array.prototype.find)
-              return Array.prototype.find.call(e7, t2);
+            if (Array.prototype.find) return Array.prototype.find.call(e7, t2);
             for (r6 = 0, n4 = e7.length; r6 < n4; r6 += 1) {
               var i6 = e7[r6];
-              if (t2(i6, r6))
-                return i6;
+              if (t2(i6, r6)) return i6;
             }
           }, e6.assign = function(e7) {
-            for (var t2, r6, n4 = e7, i6 = arguments.length, s2 = new Array(i6 > 1 ? i6 - 1 : 0), a5 = 1; a5 < i6; a5++)
-              s2[a5 - 1] = arguments[a5];
-            if (Object.assign)
-              return Object.assign.apply(Object, [e7].concat(s2));
+            for (var t2, r6, n4 = e7, i6 = arguments.length, s2 = new Array(i6 > 1 ? i6 - 1 : 0), a5 = 1; a5 < i6; a5++) s2[a5 - 1] = arguments[a5];
+            if (Object.assign) return Object.assign.apply(Object, [e7].concat(s2));
             var o3 = function() {
               var e8 = s2[t2];
-              "object" == typeof e8 && null !== e8 && Object.keys(e8).forEach(function(t3) {
+              "object" == typeof e8 && null !== e8 && Object.keys(e8).forEach((function(t3) {
                 n4[t3] = e8[t3];
-              });
+              }));
             };
-            for (t2 = 0, r6 = s2.length; t2 < r6; t2 += 1)
-              o3();
+            for (t2 = 0, r6 = s2.length; t2 < r6; t2 += 1) o3();
             return e7;
           }, e6.getBrowserAlias = function(e7) {
             return n3.BROWSER_ALIASES_MAP[e7];
           }, e6.getBrowserTypeByAlias = function(e7) {
             return n3.BROWSER_MAP[e7] || "";
           }, e6;
-        }();
+        })();
         t.default = i5, e5.exports = t.default;
       }, 18: function(e5, t, r5) {
         "use strict";
@@ -14926,13 +14921,12 @@ var require_es5 = __commonJS({
             n4.enumerable = n4.enumerable || false, n4.configurable = true, "value" in n4 && (n4.writable = true), Object.defineProperty(e6, n4.key, n4);
           }
         }
-        var o3 = function() {
+        var o3 = (function() {
           function e6() {
           }
           var t2, r6, n4;
           return e6.getParser = function(e7, t3) {
-            if (void 0 === t3 && (t3 = false), "string" != typeof e7)
-              throw new Error("UserAgent should be a string");
+            if (void 0 === t3 && (t3 = false), "string" != typeof e7) throw new Error("UserAgent should be a string");
             return new i5.default(e7, t3);
           }, e6.parse = function(e7) {
             return new i5.default(e7).getResult();
@@ -14945,7 +14939,7 @@ var require_es5 = __commonJS({
           } }, { key: "PLATFORMS_MAP", get: function() {
             return s2.PLATFORMS_MAP;
           } }], (r6 = null) && a5(t2.prototype, r6), n4 && a5(t2, n4), e6;
-        }();
+        })();
         t.default = o3, e5.exports = t.default;
       }, 91: function(e5, t, r5) {
         "use strict";
@@ -14954,10 +14948,9 @@ var require_es5 = __commonJS({
         function u(e6) {
           return e6 && e6.__esModule ? e6 : { default: e6 };
         }
-        var d5 = function() {
+        var d5 = (function() {
           function e6(e7, t3) {
-            if (void 0 === t3 && (t3 = false), null == e7 || "" === e7)
-              throw new Error("UserAgent parameter can't be empty");
+            if (void 0 === t3 && (t3 = false), null == e7 || "" === e7) throw new Error("UserAgent parameter can't be empty");
             this._ua = e7, this.parsedResult = {}, true !== t3 && this.parse();
           }
           var t2 = e6.prototype;
@@ -14968,15 +14961,13 @@ var require_es5 = __commonJS({
           }, t2.parseBrowser = function() {
             var e7 = this;
             this.parsedResult.browser = {};
-            var t3 = o3.default.find(n3.default, function(t4) {
-              if ("function" == typeof t4.test)
-                return t4.test(e7);
-              if (t4.test instanceof Array)
-                return t4.test.some(function(t5) {
-                  return e7.test(t5);
-                });
+            var t3 = o3.default.find(n3.default, (function(t4) {
+              if ("function" == typeof t4.test) return t4.test(e7);
+              if (t4.test instanceof Array) return t4.test.some((function(t5) {
+                return e7.test(t5);
+              }));
               throw new Error("Browser's test function is not valid");
-            });
+            }));
             return t3 && (this.parsedResult.browser = t3.describe(this.getUA())), this.parsedResult.browser;
           }, t2.getBrowser = function() {
             return this.parsedResult.browser ? this.parsedResult.browser : this.parseBrowser();
@@ -14989,15 +14980,13 @@ var require_es5 = __commonJS({
           }, t2.parseOS = function() {
             var e7 = this;
             this.parsedResult.os = {};
-            var t3 = o3.default.find(i5.default, function(t4) {
-              if ("function" == typeof t4.test)
-                return t4.test(e7);
-              if (t4.test instanceof Array)
-                return t4.test.some(function(t5) {
-                  return e7.test(t5);
-                });
+            var t3 = o3.default.find(i5.default, (function(t4) {
+              if ("function" == typeof t4.test) return t4.test(e7);
+              if (t4.test instanceof Array) return t4.test.some((function(t5) {
+                return e7.test(t5);
+              }));
               throw new Error("Browser's test function is not valid");
-            });
+            }));
             return t3 && (this.parsedResult.os = t3.describe(this.getUA())), this.parsedResult.os;
           }, t2.getOSName = function(e7) {
             var t3 = this.getOS().name;
@@ -15013,15 +15002,13 @@ var require_es5 = __commonJS({
           }, t2.parsePlatform = function() {
             var e7 = this;
             this.parsedResult.platform = {};
-            var t3 = o3.default.find(s2.default, function(t4) {
-              if ("function" == typeof t4.test)
-                return t4.test(e7);
-              if (t4.test instanceof Array)
-                return t4.test.some(function(t5) {
-                  return e7.test(t5);
-                });
+            var t3 = o3.default.find(s2.default, (function(t4) {
+              if ("function" == typeof t4.test) return t4.test(e7);
+              if (t4.test instanceof Array) return t4.test.some((function(t5) {
+                return e7.test(t5);
+              }));
               throw new Error("Browser's test function is not valid");
-            });
+            }));
             return t3 && (this.parsedResult.platform = t3.describe(this.getUA())), this.parsedResult.platform;
           }, t2.getEngine = function() {
             return this.parsedResult.engine ? this.parsedResult.engine : this.parseEngine();
@@ -15030,15 +15017,13 @@ var require_es5 = __commonJS({
           }, t2.parseEngine = function() {
             var e7 = this;
             this.parsedResult.engine = {};
-            var t3 = o3.default.find(a5.default, function(t4) {
-              if ("function" == typeof t4.test)
-                return t4.test(e7);
-              if (t4.test instanceof Array)
-                return t4.test.some(function(t5) {
-                  return e7.test(t5);
-                });
+            var t3 = o3.default.find(a5.default, (function(t4) {
+              if ("function" == typeof t4.test) return t4.test(e7);
+              if (t4.test instanceof Array) return t4.test.some((function(t5) {
+                return e7.test(t5);
+              }));
               throw new Error("Browser's test function is not valid");
-            });
+            }));
             return t3 && (this.parsedResult.engine = t3.describe(this.getUA())), this.parsedResult.engine;
           }, t2.parse = function() {
             return this.parseBrowser(), this.parseOS(), this.parsePlatform(), this.parseEngine(), this;
@@ -15046,33 +15031,30 @@ var require_es5 = __commonJS({
             return o3.default.assign({}, this.parsedResult);
           }, t2.satisfies = function(e7) {
             var t3 = this, r6 = {}, n4 = 0, i6 = {}, s3 = 0;
-            if (Object.keys(e7).forEach(function(t4) {
+            if (Object.keys(e7).forEach((function(t4) {
               var a7 = e7[t4];
               "string" == typeof a7 ? (i6[t4] = a7, s3 += 1) : "object" == typeof a7 && (r6[t4] = a7, n4 += 1);
-            }), n4 > 0) {
-              var a6 = Object.keys(r6), u2 = o3.default.find(a6, function(e8) {
+            })), n4 > 0) {
+              var a6 = Object.keys(r6), u2 = o3.default.find(a6, (function(e8) {
                 return t3.isOS(e8);
-              });
+              }));
               if (u2) {
                 var d6 = this.satisfies(r6[u2]);
-                if (void 0 !== d6)
-                  return d6;
+                if (void 0 !== d6) return d6;
               }
-              var c5 = o3.default.find(a6, function(e8) {
+              var c5 = o3.default.find(a6, (function(e8) {
                 return t3.isPlatform(e8);
-              });
+              }));
               if (c5) {
                 var f5 = this.satisfies(r6[c5]);
-                if (void 0 !== f5)
-                  return f5;
+                if (void 0 !== f5) return f5;
               }
             }
             if (s3 > 0) {
-              var l3 = Object.keys(i6), h5 = o3.default.find(l3, function(e8) {
+              var l3 = Object.keys(i6), h5 = o3.default.find(l3, (function(e8) {
                 return t3.isBrowser(e8, true);
-              });
-              if (void 0 !== h5)
-                return this.compareVersion(i6[h5]);
+              }));
+              if (void 0 !== h5) return this.compareVersion(i6[h5]);
             }
           }, t2.isBrowser = function(e7, t3) {
             void 0 === t3 && (t3 = false);
@@ -15080,8 +15062,7 @@ var require_es5 = __commonJS({
             return t3 && i6 && (n4 = i6.toLowerCase()), n4 === r6;
           }, t2.compareVersion = function(e7) {
             var t3 = [0], r6 = e7, n4 = false, i6 = this.getBrowserVersion();
-            if ("string" == typeof i6)
-              return ">" === e7[0] || "<" === e7[0] ? (r6 = e7.substr(1), "=" === e7[1] ? (n4 = true, r6 = e7.substr(2)) : t3 = [], ">" === e7[0] ? t3.push(1) : t3.push(-1)) : "=" === e7[0] ? r6 = e7.substr(1) : "~" === e7[0] && (n4 = true, r6 = e7.substr(1)), t3.indexOf(o3.default.compareVersions(i6, r6, n4)) > -1;
+            if ("string" == typeof i6) return ">" === e7[0] || "<" === e7[0] ? (r6 = e7.substr(1), "=" === e7[1] ? (n4 = true, r6 = e7.substr(2)) : t3 = [], ">" === e7[0] ? t3.push(1) : t3.push(-1)) : "=" === e7[0] ? r6 = e7.substr(1) : "~" === e7[0] && (n4 = true, r6 = e7.substr(1)), t3.indexOf(o3.default.compareVersions(i6, r6, n4)) > -1;
           }, t2.isOS = function(e7) {
             return this.getOSName(true) === String(e7).toLowerCase();
           }, t2.isPlatform = function(e7) {
@@ -15092,11 +15073,11 @@ var require_es5 = __commonJS({
             return void 0 === t3 && (t3 = false), this.isBrowser(e7, t3) || this.isOS(e7) || this.isPlatform(e7);
           }, t2.some = function(e7) {
             var t3 = this;
-            return void 0 === e7 && (e7 = []), e7.some(function(e8) {
+            return void 0 === e7 && (e7 = []), e7.some((function(e8) {
               return t3.is(e8);
-            });
+            }));
           }, e6;
-        }();
+        })();
         t.default = d5, e5.exports = t.default;
       }, 92: function(e5, t, r5) {
         "use strict";
@@ -15366,8 +15347,7 @@ var require_es5 = __commonJS({
         var a5 = [{ test: function(e6) {
           return "microsoft edge" === e6.getBrowserName(true);
         }, describe: function(e6) {
-          if (/\sedg\//i.test(e6))
-            return { name: s2.ENGINE_MAP.Blink };
+          if (/\sedg\//i.test(e6)) return { name: s2.ENGINE_MAP.Blink };
           var t2 = i5.default.getFirstMatch(/edge\/(\d+(\.?_?\d+)+)/i, e6);
           return { name: s2.ENGINE_MAP.EdgeHTML, version: t2 };
         } }, { test: [/trident/i], describe: function(e6) {
@@ -15392,7 +15372,7 @@ var require_es5 = __commonJS({
         } }];
         t.default = a5, e5.exports = t.default;
       } });
-    });
+    }));
   }
 });
 
@@ -17543,11 +17523,11 @@ or increase socketAcquisitionWarningTimeout=(millis) in the NodeHttpHandler conf
         this.config = void 0;
         this.configProvider = this.configProvider.then((config) => {
           switch (key) {
-            case Symbol.for("logger"):
+            case /* @__PURE__ */ Symbol.for("logger"):
               key = "logger";
               value = config.logger ?? value;
               break;
-            case Symbol.for("@smithy/defaultSocketTimeout"):
+            case /* @__PURE__ */ Symbol.for("@smithy/defaultSocketTimeout"):
               key = "defaultSocketTimeout";
               value = resolveDefaultSocketTimeout(config) ?? value;
               break;
@@ -17992,7 +17972,7 @@ or increase socketAcquisitionWarningTimeout=(millis) in the NodeHttpHandler conf
         this.config = void 0;
         this.configProvider = this.configProvider.then((config) => {
           switch (key) {
-            case Symbol.for("@smithy/defaultSocketTimeout"):
+            case /* @__PURE__ */ Symbol.for("@smithy/defaultSocketTimeout"):
               key = "defaultSocketTimeout";
               value = resolveDefaultSocketTimeout(config) ?? value;
               break;
@@ -18402,7 +18382,7 @@ var init_cbor_types = __esm({
     extendedFloat32 = 26;
     extendedFloat64 = 27;
     minorIndefinite = 31;
-    tagSymbol = Symbol("@smithy/core/cbor::tagSymbol");
+    tagSymbol = /* @__PURE__ */ Symbol("@smithy/core/cbor::tagSymbol");
   }
 });
 
@@ -19014,7 +18994,7 @@ var init_CborShapeSerializer2 = __esm({
         return result;
       }
     };
-    CBOR_STRUCT_CACHE = Symbol.for("@smithy/cbor-struct-cache");
+    CBOR_STRUCT_CACHE = /* @__PURE__ */ Symbol.for("@smithy/cbor-struct-cache");
     USE_BUFFER = typeof Buffer !== "undefined";
     textEncoder = new TextEncoder();
     INITIAL_BUFFER_SIZE2 = 2048;

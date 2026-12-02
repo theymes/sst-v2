@@ -8,12 +8,15 @@ var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
   get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
 }) : x)(function(x) {
-  if (typeof require !== "undefined")
-    return require.apply(this, arguments);
+  if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
 var __commonJS = (cb, mod) => function __require2() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -42,8 +45,7 @@ var require_builder = __commonJS({
       return JSON.stringify(translate(value, shape));
     };
     function translate(value, shape) {
-      if (!shape || value === void 0 || value === null)
-        return void 0;
+      if (!shape || value === void 0 || value === null) return void 0;
       switch (shape.type) {
         case "structure":
           return translateStructure(value, shape);
@@ -63,12 +65,10 @@ var require_builder = __commonJS({
       util.each(structure, function(name, value) {
         var memberShape = shape.members[name];
         if (memberShape) {
-          if (memberShape.location !== "body")
-            return;
+          if (memberShape.location !== "body") return;
           var locationName = memberShape.isLocationName ? memberShape.name : name;
           var result = translate(value, memberShape);
-          if (result !== void 0)
-            struct[locationName] = result;
+          if (result !== void 0) struct[locationName] = result;
         }
       });
       return struct;
@@ -77,8 +77,7 @@ var require_builder = __commonJS({
       var out = [];
       util.arrayEach(list, function(value) {
         var result = translate(value, shape.member);
-        if (result !== void 0)
-          out.push(result);
+        if (result !== void 0) out.push(result);
       });
       return out;
     }
@@ -86,8 +85,7 @@ var require_builder = __commonJS({
       var out = {};
       util.each(map, function(key, value) {
         var result = translate(value, shape.value);
-        if (result !== void 0)
-          out[key] = result;
+        if (result !== void 0) out[key] = result;
       });
       return out;
     }
@@ -108,8 +106,7 @@ var require_parser = __commonJS({
       return translate(JSON.parse(value), shape);
     };
     function translate(value, shape) {
-      if (!shape || value === void 0)
-        return void 0;
+      if (!shape || value === void 0) return void 0;
       switch (shape.type) {
         case "structure":
           return translateStructure(value, shape);
@@ -122,10 +119,8 @@ var require_parser = __commonJS({
       }
     }
     function translateStructure(structure, shape) {
-      if (structure == null)
-        return void 0;
-      if (shape.isDocument)
-        return structure;
+      if (structure == null) return void 0;
+      if (shape.isDocument) return structure;
       var struct = {};
       var shapeMembers = shape.members;
       var isAwsQueryCompatible = shape.api && shape.api.awsQueryCompatible;
@@ -134,8 +129,7 @@ var require_parser = __commonJS({
         if (Object.prototype.hasOwnProperty.call(structure, locationName)) {
           var value = structure[locationName];
           var result = translate(value, memberShape);
-          if (result !== void 0)
-            struct[name] = result;
+          if (result !== void 0) struct[name] = result;
         } else if (isAwsQueryCompatible && memberShape.defaultValue) {
           if (memberShape.type === "list") {
             struct[name] = typeof memberShape.defaultValue === "function" ? memberShape.defaultValue() : memberShape.defaultValue;
@@ -145,28 +139,22 @@ var require_parser = __commonJS({
       return struct;
     }
     function translateList(list, shape) {
-      if (list == null)
-        return void 0;
+      if (list == null) return void 0;
       var out = [];
       util.arrayEach(list, function(value) {
         var result = translate(value, shape.member);
-        if (result === void 0)
-          out.push(null);
-        else
-          out.push(result);
+        if (result === void 0) out.push(null);
+        else out.push(result);
       });
       return out;
     }
     function translateMap(map, shape) {
-      if (map == null)
-        return void 0;
+      if (map == null) return void 0;
       var out = {};
       util.each(map, function(key, value) {
         var result = translate(value, shape.value);
-        if (result === void 0)
-          out[key] = null;
-        else
-          out[key] = result;
+        if (result === void 0) out[key] = null;
+        else out[key] = result;
       });
       return out;
     }
@@ -184,11 +172,9 @@ var require_helpers = __commonJS({
     var AWS = require_core();
     function populateHostPrefix(request) {
       var enabled = request.service.config.hostPrefixEnabled;
-      if (!enabled)
-        return request;
+      if (!enabled) return request;
       var operationModel = request.service.api.operations[request.operation];
-      if (hasEndpointDiscover(request))
-        return request;
+      if (hasEndpointDiscover(request)) return request;
       if (operationModel.endpoint && operationModel.endpoint.hostPrefix) {
         var hostPrefixNotation = operationModel.endpoint.hostPrefix;
         var hostPrefix = expandHostPrefix(hostPrefixNotation, request.params, operationModel.input);
@@ -264,8 +250,7 @@ var require_json = __commonJS({
       var version = api.jsonVersion || "1.0";
       var input = api.operations[req.operation].input;
       var builder = new JsonBuilder();
-      if (version === 1)
-        version = "1.0";
+      if (version === 1) version = "1.0";
       if (api.awsQueryCompatible) {
         if (!httpRequest.params) {
           httpRequest.params = {};
@@ -355,8 +340,7 @@ var require_query_param_serializer = __commonJS({
     function serializeStructure(prefix, struct, rules, fn) {
       util.each(rules.members, function(name, member) {
         var value = struct[name];
-        if (value === null || value === void 0)
-          return;
+        if (value === null || value === void 0) return;
         var memberName = ucfirst(member);
         memberName = prefix ? prefix + "." + memberName : memberName;
         serializeMember(memberName, value, member, fn);
@@ -399,8 +383,7 @@ var require_query_param_serializer = __commonJS({
       });
     }
     function serializeMember(name, value, rules, fn) {
-      if (value === null || value === void 0)
-        return;
+      if (value === null || value === void 0) return;
       if (rules.type === "structure") {
         serializeStructure(name, value, rules, fn);
       } else if (rules.type === "list") {
@@ -430,8 +413,7 @@ var require_collection = __commonJS({
       for (var id in iterable) {
         if (Object.prototype.hasOwnProperty.call(iterable, id)) {
           memoize.call(self, id, iterable[id], factory, nameTr);
-          if (callback)
-            callback(id, iterable[id]);
+          if (callback) callback(id, iterable[id]);
         }
       }
     }
@@ -490,8 +472,7 @@ var require_shape = __commonJS({
       }
       property(this, "defaultValue", null);
       this.toWireFormat = function(value) {
-        if (value === null || value === void 0)
-          return "";
+        if (value === null || value === void 0) return "";
         return value;
       };
       this.toType = function(value) {
@@ -531,8 +512,7 @@ var require_shape = __commonJS({
       }
     };
     Shape.create = function create(shape, options, memberName) {
-      if (shape.isShape)
-        return shape;
+      if (shape.isShape) return shape;
       var refShape = Shape.resolve(shape, options);
       if (refShape) {
         var filteredKeys = Object.keys(shape);
@@ -548,14 +528,10 @@ var require_shape = __commonJS({
         return new InlineShape();
       } else {
         if (!shape.type) {
-          if (shape.members)
-            shape.type = "structure";
-          else if (shape.member)
-            shape.type = "list";
-          else if (shape.key)
-            shape.type = "map";
-          else
-            shape.type = "string";
+          if (shape.members) shape.type = "structure";
+          else if (shape.member) shape.type = "list";
+          else if (shape.key) shape.type = "map";
+          else shape.type = "string";
         }
         var origType = shape.type;
         if (Shape.normalizedTypes[shape.type]) {
@@ -710,10 +686,8 @@ var require_shape = __commonJS({
         }
       }
       this.toType = function(value) {
-        if (value === null || value === void 0)
-          return null;
-        if (typeof value.toUTCString === "function")
-          return value;
+        if (value === null || value === void 0) return null;
+        if (typeof value.toUTCString === "function") return value;
         return typeof value === "string" || typeof value === "number" ? util.date.parseTimestamp(value) : null;
       };
       this.toWireFormat = function(value) {
@@ -737,8 +711,7 @@ var require_shape = __commonJS({
     function FloatShape() {
       Shape.apply(this, arguments);
       this.toType = function(value) {
-        if (value === null || value === void 0)
-          return null;
+        if (value === null || value === void 0) return null;
         return parseFloat(value);
       };
       this.toWireFormat = this.toType;
@@ -746,8 +719,7 @@ var require_shape = __commonJS({
     function IntegerShape() {
       Shape.apply(this, arguments);
       this.toType = function(value) {
-        if (value === null || value === void 0)
-          return null;
+        if (value === null || value === void 0) return null;
         return parseInt(value, 10);
       };
       this.toWireFormat = this.toType;
@@ -771,10 +743,8 @@ var require_shape = __commonJS({
     function BooleanShape() {
       Shape.apply(this, arguments);
       this.toType = function(value) {
-        if (typeof value === "boolean")
-          return value;
-        if (value === null || value === void 0)
-          return null;
+        if (typeof value === "boolean") return value;
+        if (value === null || value === void 0) return null;
         return value === "true";
       };
     }
@@ -830,12 +800,9 @@ var require_query = __commonJS({
           };
         }
       }
-      if (data.requestId && !resp.requestId)
-        resp.requestId = data.requestId;
-      if (data.Errors)
-        data = data.Errors;
-      if (data.Error)
-        data = data.Error;
+      if (data.requestId && !resp.requestId) resp.requestId = data.requestId;
+      if (data.Errors) data = data.Errors;
+      if (data.Error) data = data.Error;
       if (data.Code) {
         resp.error = util.error(new Error(), {
           code: data.Code,
@@ -871,8 +838,7 @@ var require_query = __commonJS({
       }
       var data = parser.parse(resp.httpResponse.body.toString(), shape);
       resp.requestId = data._XAMZRequestId || data.requestId;
-      if (data._XAMZRequestId)
-        delete data._XAMZRequestId;
+      if (data._XAMZRequestId) delete data._XAMZRequestId;
       if (origRules.resultWrapper) {
         if (data[origRules.resultWrapper]) {
           util.update(data, data[origRules.resultWrapper]);
@@ -903,8 +869,7 @@ var require_rest = __commonJS({
       var queryString = {}, queryStringSet = false;
       util.each(input.members, function(name, member) {
         var paramValue = params[name];
-        if (paramValue === null || paramValue === void 0)
-          return;
+        if (paramValue === null || paramValue === void 0) return;
         if (member.location === "uri") {
           var regex = new RegExp("\\{" + member.name + "(\\+)?\\}");
           uri = uri.replace(regex, function(_, plus) {
@@ -957,8 +922,7 @@ var require_rest = __commonJS({
       var operation = req.service.api.operations[req.operation];
       util.each(operation.input.members, function(name, member) {
         var value = req.params[name];
-        if (value === null || value === void 0)
-          return;
+        if (value === null || value === void 0) return;
         if (member.location === "headers" && member.type === "map") {
           util.each(value, function(key, memberValue) {
             req.httpRequest.headers[member.name + key] = memberValue;
@@ -1128,8 +1092,7 @@ var require_rest_xml = __commonJS({
       if (payload) {
         var payloadMember = input.members[payload];
         params = params[payload];
-        if (params === void 0)
-          return;
+        if (params === void 0) return;
         if (payloadMember.type === "structure") {
           var rootElement = payloadMember.name;
           req.httpRequest.body = builder.toXML(params, payloadMember, rootElement, true);
@@ -1157,10 +1120,8 @@ var require_rest_xml = __commonJS({
           Message: resp.httpResponse.statusMessage
         };
       }
-      if (data.Errors)
-        data = data.Errors;
-      if (data.Error)
-        data = data.Error;
+      if (data.Errors) data = data.Errors;
+      if (data.Error) data = data.Error;
       if (data.Code) {
         resp.error = util.error(new Error(), {
           code: data.Code,
@@ -1327,8 +1288,7 @@ var require_builder2 = __commonJS({
     function serializeStructure(xml, params, shape) {
       util.arrayEach(shape.memberNames, function(memberName) {
         var memberShape = shape.members[memberName];
-        if (memberShape.location !== "body")
-          return;
+        if (memberShape.location !== "body") return;
         var value = params[memberName];
         var name = memberShape.name;
         if (value !== void 0 && value !== null) {
@@ -1385,13 +1345,11 @@ var require_builder2 = __commonJS({
       var uri, prefix = "xmlns";
       if (shape.xmlNamespaceUri) {
         uri = shape.xmlNamespaceUri;
-        if (shape.xmlNamespacePrefix)
-          prefix += ":" + shape.xmlNamespacePrefix;
+        if (shape.xmlNamespacePrefix) prefix += ":" + shape.xmlNamespacePrefix;
       } else if (isRoot && shape.api.xmlNamespaceUri) {
         uri = shape.api.xmlNamespaceUri;
       }
-      if (uri)
-        xml.addAttribute(prefix, uri);
+      if (uri) xml.addAttribute(prefix, uri);
     }
     module.exports = XmlBuilder;
   }
@@ -1435,8 +1393,7 @@ var require_operation = __commonJS({
       });
       memoizedProperty(this, "errors", function() {
         var list = [];
-        if (!operation.errors)
-          return null;
+        if (!operation.errors) return null;
         for (var i = 0; i < operation.errors.length; i++) {
           list.push(Shape.create(operation.errors[i], options));
         }
@@ -3025,11 +2982,9 @@ var require_api = __commonJS({
       }
       memoizedProperty(this, "className", function() {
         var name = api.metadata.serviceAbbreviation || api.metadata.serviceFullName;
-        if (!name)
-          return null;
+        if (!name) return null;
         name = name.replace(/^Amazon|AWS\s*|\(.*|\s+|\W+/g, "");
-        if (name === "ElasticLoadBalancing")
-          name = "ELB";
+        if (name === "ElasticLoadBalancing") name = "ELB";
         return name;
       });
       function addEndpointOperation(name, operation) {
@@ -3087,17 +3042,17 @@ var require_LRU = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     var LinkedListNode = (
       /** @class */
-      function() {
+      /* @__PURE__ */ (function() {
         function LinkedListNode2(key, value) {
           this.key = key;
           this.value = value;
         }
         return LinkedListNode2;
-      }()
+      })()
     );
     var LRUCache = (
       /** @class */
-      function() {
+      (function() {
         function LRUCache2(size) {
           this.nodeMap = {};
           this.size = 0;
@@ -3191,7 +3146,7 @@ var require_LRU = __commonJS({
           }
         };
         return LRUCache2;
-      }()
+      })()
     );
     exports.LRUCache = LRUCache;
   }
@@ -3206,7 +3161,7 @@ var require_endpoint_cache = __commonJS({
     var CACHE_SIZE = 1e3;
     var EndpointCache = (
       /** @class */
-      function() {
+      (function() {
         function EndpointCache2(maxSize) {
           if (maxSize === void 0) {
             maxSize = CACHE_SIZE;
@@ -3273,7 +3228,7 @@ var require_endpoint_cache = __commonJS({
           this.cache.remove(keyString);
         };
         return EndpointCache2;
-      }()
+      })()
     );
     exports.EndpointCache = EndpointCache;
   }
@@ -3333,9 +3288,8 @@ var require_sequential_executor = __commonJS({
        * @api private
        */
       emit: function emit(eventName, eventArgs, doneCallback) {
-        if (!doneCallback)
-          doneCallback = function() {
-          };
+        if (!doneCallback) doneCallback = function() {
+        };
         var listeners = this.listeners(eventName);
         var count = listeners.length;
         this.callListeners(listeners, eventArgs, doneCallback);
@@ -3401,11 +3355,9 @@ var require_sequential_executor = __commonJS({
        */
       addListeners: function addListeners(listeners) {
         var self = this;
-        if (listeners._events)
-          listeners = listeners._events;
+        if (listeners._events) listeners = listeners._events;
         AWS.util.each(listeners, function(event, callbacks) {
-          if (typeof callbacks === "function")
-            callbacks = [callbacks];
+          if (typeof callbacks === "function") callbacks = [callbacks];
           AWS.util.arrayEach(callbacks, function(callback) {
             self.on(event, callback);
           });
@@ -3804,11 +3756,9 @@ var require_region_config = __commonJS({
     var util = require_util();
     var regionConfig = require_region_config_data();
     function generateRegionPrefix(region) {
-      if (!region)
-        return null;
+      if (!region) return null;
       var parts = region.split("-");
-      if (parts.length < 3)
-        return null;
+      if (parts.length < 3) return null;
       return parts.slice(0, parts.length - 2).join("-") + "-*";
     }
     function derivedKeys(service) {
@@ -3829,8 +3779,7 @@ var require_region_config = __commonJS({
     }
     function applyConfig(service, config) {
       util.each(config, function(key, value) {
-        if (key === "globalEndpoint")
-          return;
+        if (key === "globalEndpoint") return;
         if (service.config[key] === void 0 || service.config[key] === null) {
           service.config[key] = value;
         }
@@ -3842,8 +3791,7 @@ var require_region_config = __commonJS({
       var useDualstackEndpoint = service.config.useDualstackEndpoint;
       for (var i = 0; i < keys.length; i++) {
         var key = keys[i];
-        if (!key)
-          continue;
+        if (!key) continue;
         var rules = useFipsEndpoint ? useDualstackEndpoint ? regionConfig.dualstackFipsRules : regionConfig.fipsRules : useDualstackEndpoint ? regionConfig.dualstackRules : regionConfig.rules;
         if (Object.prototype.hasOwnProperty.call(rules, key)) {
           var config = rules[key];
@@ -3882,8 +3830,7 @@ var require_region_config = __commonJS({
       for (var i = 0; i < regexes.length; i++) {
         var regionPattern = RegExp(regexes[i]);
         var dnsSuffix = regionRegexes[regexes[i]];
-        if (regionPattern.test(region))
-          return dnsSuffix;
+        if (regionPattern.test(region)) return dnsSuffix;
       }
       return defaultSuffix;
     }
@@ -3973,13 +3920,10 @@ var require_service = __commonJS({
       initialize: function initialize(config) {
         var svcConfig = AWS.config[this.serviceIdentifier];
         this.config = new AWS.Config(AWS.config);
-        if (svcConfig)
-          this.config.update(svcConfig, true);
-        if (config)
-          this.config.update(config, true);
+        if (svcConfig) this.config.update(svcConfig, true);
+        if (config) this.config.update(config, true);
         this.validateService();
-        if (!this.config.endpoint)
-          regionConfig.configureEndpoint(this);
+        if (!this.config.endpoint) regionConfig.configureEndpoint(this);
         this.config.endpoint = this.endpointFromTemplate(this.config.endpoint);
         this.setEndpoint(this.config.endpoint);
         AWS.SequentialExecutor.call(this);
@@ -4114,8 +4058,7 @@ var require_service = __commonJS({
         var request = new AWS.Request(this, operation, params);
         this.addAllRequestListeners(request);
         this.attachMonitoringEmitter(request);
-        if (callback)
-          request.send(callback);
+        if (callback) request.send(callback);
         return request;
       },
       /**
@@ -4173,8 +4116,7 @@ var require_service = __commonJS({
           AWS.EventListeners.CorePost
         ];
         for (var i = 0; i < list.length; i++) {
-          if (list[i])
-            request.addListeners(list[i]);
+          if (list[i]) request.addListeners(list[i]);
         }
         if (!this.config.paramValidation) {
           request.removeListener(
@@ -4217,15 +4159,11 @@ var require_service = __commonJS({
           var error = response.error;
           var statusCode = response.httpResponse.statusCode;
           if (statusCode > 299) {
-            if (error.code)
-              monitoringEvent.FinalAwsException = error.code;
-            if (error.message)
-              monitoringEvent.FinalAwsExceptionMessage = error.message;
+            if (error.code) monitoringEvent.FinalAwsException = error.code;
+            if (error.message) monitoringEvent.FinalAwsExceptionMessage = error.message;
           } else {
-            if (error.code || error.name)
-              monitoringEvent.FinalSdkException = error.code || error.name;
-            if (error.message)
-              monitoringEvent.FinalSdkExceptionMessage = error.message;
+            if (error.code || error.name) monitoringEvent.FinalSdkException = error.code || error.name;
+            if (error.message) monitoringEvent.FinalSdkExceptionMessage = error.message;
           }
         }
         return monitoringEvent;
@@ -4252,8 +4190,7 @@ var require_service = __commonJS({
         if (!request._unAuthenticated && request.service.config.credentials && request.service.config.credentials.accessKeyId) {
           monitoringEvent.AccessKey = request.service.config.credentials.accessKeyId;
         }
-        if (!response.httpResponse.headers)
-          return monitoringEvent;
+        if (!response.httpResponse.headers) return monitoringEvent;
         if (request.httpRequest.headers["x-amz-security-token"]) {
           monitoringEvent.SessionToken = request.httpRequest.headers["x-amz-security-token"];
         }
@@ -4277,15 +4214,11 @@ var require_service = __commonJS({
         var response = request.response;
         var error = response.error;
         if (response.httpResponse.statusCode > 299) {
-          if (error.code)
-            monitoringEvent.AwsException = error.code;
-          if (error.message)
-            monitoringEvent.AwsExceptionMessage = error.message;
+          if (error.code) monitoringEvent.AwsException = error.code;
+          if (error.message) monitoringEvent.AwsExceptionMessage = error.message;
         } else {
-          if (error.code || error.name)
-            monitoringEvent.SdkException = error.code || error.name;
-          if (error.message)
-            monitoringEvent.SdkExceptionMessage = error.message;
+          if (error.code || error.name) monitoringEvent.SdkException = error.code || error.name;
+          if (error.message) monitoringEvent.SdkExceptionMessage = error.message;
         }
         return monitoringEvent;
       },
@@ -4335,8 +4268,7 @@ var require_service = __commonJS({
         request.addNamedListener("API_CALL", "complete", function API_CALL() {
           var apiCallEvent = self.apiCallEvent(request);
           apiCallEvent.AttemptCount = attemptCount;
-          if (apiCallEvent.AttemptCount <= 0)
-            return;
+          if (apiCallEvent.AttemptCount <= 0) return;
           apiCallEvent.Timestamp = callTimestamp;
           var latency = Math.round(AWS.util.realClock.now() - callStartRealTime);
           apiCallEvent.Latency = latency >= 0 ? latency : 0;
@@ -4435,16 +4367,11 @@ var require_service = __commonJS({
        * @api private
        */
       retryableError: function retryableError(error) {
-        if (this.timeoutError(error))
-          return true;
-        if (this.networkingError(error))
-          return true;
-        if (this.expiredCredentialsError(error))
-          return true;
-        if (this.throttledError(error))
-          return true;
-        if (error.statusCode >= 500)
-          return true;
+        if (this.timeoutError(error)) return true;
+        if (this.networkingError(error)) return true;
+        if (this.expiredCredentialsError(error)) return true;
+        if (this.throttledError(error)) return true;
+        if (error.statusCode >= 500) return true;
         return false;
       },
       /**
@@ -4507,8 +4434,7 @@ var require_service = __commonJS({
        * @api private
        */
       throttledError: function throttledError(error) {
-        if (error.statusCode === 429)
-          return true;
+        if (error.statusCode === 429) return true;
         switch (error.code) {
           case "ProvisionedThroughputExceededException":
           case "Throttling":
@@ -4518,6 +4444,7 @@ var require_service = __commonJS({
           case "RequestThrottledException":
           case "TooManyRequestsException":
           case "TransactionInProgressException":
+          //dynamodb
           case "EC2ThrottledException":
             return true;
           default:
@@ -4528,8 +4455,7 @@ var require_service = __commonJS({
        * @api private
        */
       endpointFromTemplate: function endpointFromTemplate(endpoint) {
-        if (typeof endpoint !== "string")
-          return endpoint;
+        if (typeof endpoint !== "string") return endpoint;
         var e = endpoint;
         e = e.replace(/\{service\}/g, this.api.endpointPrefix);
         e = e.replace(/\{region\}/g, this.config.region);
@@ -4565,8 +4491,7 @@ var require_service = __commonJS({
        */
       defineMethods: function defineMethods(svc) {
         AWS.util.each(svc.prototype.api.operations, function iterator(method) {
-          if (svc.prototype[method])
-            return;
+          if (svc.prototype[method]) return;
           var operation = svc.prototype.api.operations[method];
           if (operation.authtype === "none") {
             svc.prototype[method] = function(params, callback) {
@@ -4623,8 +4548,7 @@ var require_service = __commonJS({
        * @api private
        */
       addVersions: function addVersions(svc, versions) {
-        if (!Array.isArray(versions))
-          versions = [versions];
+        if (!Array.isArray(versions)) versions = [versions];
         svc.services = svc.services || {};
         for (var i = 0; i < versions.length; i++) {
           if (svc.services[versions[i]] === void 0) {
@@ -4688,13 +4612,11 @@ var require_service = __commonJS({
       addDefaultMonitoringListeners: function addDefaultMonitoringListeners(attachOn) {
         attachOn.addNamedListener("MONITOR_EVENTS_BUBBLE", "apiCallAttempt", function EVENTS_BUBBLE(event) {
           var baseClass = Object.getPrototypeOf(attachOn);
-          if (baseClass._events)
-            baseClass.emit("apiCallAttempt", [event]);
+          if (baseClass._events) baseClass.emit("apiCallAttempt", [event]);
         });
         attachOn.addNamedListener("CALL_EVENTS_BUBBLE", "apiCall", function CALL_EVENTS_BUBBLE(event) {
           var baseClass = Object.getPrototypeOf(attachOn);
-          if (baseClass._events)
-            baseClass.emit("apiCall", [event]);
+          if (baseClass._events) baseClass.emit("apiCall", [event]);
         });
       },
       /**
@@ -4787,10 +4709,8 @@ var require_credentials = __commonJS({
         var self = this;
         if (this.needsRefresh()) {
           this.refresh(function(err) {
-            if (!err)
-              self.expired = false;
-            if (callback)
-              callback(err);
+            if (!err) self.expired = false;
+            if (callback) callback(err);
           });
         } else if (callback) {
           callback();
@@ -5167,8 +5087,7 @@ var require_config = __commonJS({
        *   Defaults to `false`.
        */
       constructor: function Config(options) {
-        if (options === void 0)
-          options = {};
+        if (options === void 0) options = {};
         options = this.extractCredentials(options);
         AWS.util.each.call(this, this.keys, function(key, value) {
           this.set(key, options[key], value);
@@ -5356,10 +5275,8 @@ var require_config = __commonJS({
         var chain = new AWS.CredentialProviderChain();
         chain.providers.unshift(fileSystemCreds);
         chain.resolve(function(err, creds) {
-          if (err)
-            throw err;
-          else
-            options.credentials = creds;
+          if (err) throw err;
+          else options.credentials = creds;
         });
         this.constructor(options);
         return this;
@@ -5659,8 +5576,7 @@ var require_discover_endpoint = __commonJS({
       return identifiers;
     }
     function marshallCustomIdentifiersHelper(result, params, shape) {
-      if (!shape || params === void 0 || params === null)
-        return;
+      if (!shape || params === void 0 || params === null) return;
       if (shape.type === "structure" && shape.required && shape.required.length > 0) {
         util.arrayEach(shape.required, function(name) {
           var memberShape = shape.members[name];
@@ -5687,8 +5603,7 @@ var require_discover_endpoint = __commonJS({
       var cacheKey = getCacheKey(request);
       if (Object.keys(identifiers).length > 0) {
         cacheKey = util.update(cacheKey, identifiers);
-        if (operationModel)
-          cacheKey.operation = operationModel.name;
+        if (operationModel) cacheKey.operation = operationModel.name;
       }
       var endpoints = AWS.endpointCache.get(cacheKey);
       if (endpoints && endpoints.length === 1 && endpoints[0].Address === "") {
@@ -5730,14 +5645,12 @@ var require_discover_endpoint = __commonJS({
       var cacheKey = getCacheKey(request);
       if (Object.keys(identifiers).length > 0) {
         cacheKey = util.update(cacheKey, identifiers);
-        if (operationModel)
-          cacheKey.operation = operationModel.name;
+        if (operationModel) cacheKey.operation = operationModel.name;
       }
       var cacheKeyStr = AWS.EndpointCache.getKeyString(cacheKey);
       var endpoints = AWS.endpointCache.get(cacheKeyStr);
       if (endpoints && endpoints.length === 1 && endpoints[0].Address === "") {
-        if (!requestQueue[cacheKeyStr])
-          requestQueue[cacheKeyStr] = [];
+        if (!requestQueue[cacheKeyStr]) requestQueue[cacheKeyStr] = [];
         requestQueue[cacheKeyStr].push({ request, callback: done });
         return;
       } else if (endpoints && endpoints.length > 0) {
@@ -5801,8 +5714,7 @@ var require_discover_endpoint = __commonJS({
         var cacheKey = getCacheKey(request);
         if (Object.keys(identifiers).length > 0) {
           cacheKey = util.update(cacheKey, identifiers);
-          if (operations[request.operation])
-            cacheKey.operation = operations[request.operation].name;
+          if (operations[request.operation]) cacheKey.operation = operations[request.operation].name;
         }
         AWS.endpointCache.remove(cacheKey);
       }
@@ -5826,8 +5738,7 @@ var require_discover_endpoint = __commonJS({
       if (service.config.endpointDiscoveryEnabled !== void 0) {
         return service.config.endpointDiscoveryEnabled;
       }
-      if (util.isBrowser())
-        return void 0;
+      if (util.isBrowser()) return void 0;
       for (var i = 0; i < endpointDiscoveryEnabledEnvs.length; i++) {
         var env = endpointDiscoveryEnabledEnvs[i];
         if (Object.prototype.hasOwnProperty.call(process.env, env)) {
@@ -5862,8 +5773,7 @@ var require_discover_endpoint = __commonJS({
     }
     function discoverEndpoint(request, done) {
       var service = request.service || {};
-      if (hasCustomEndpoint(service) || request.isPresigned())
-        return done();
+      if (hasCustomEndpoint(service) || request.isPresigned()) return done();
       var operations = service.api.operations || {};
       var operationModel = operations[request.operation];
       var isEndpointDiscoveryRequired = operationModel ? operationModel.endpointDiscoveryRequired : "NULL";
@@ -5995,8 +5905,7 @@ var require_event_listeners = __commonJS({
           "VALIDATE_CREDENTIALS",
           "validate",
           function VALIDATE_CREDENTIALS(req, done) {
-            if (!req.service.api.signatureVersion && !req.service.config.signatureVersion)
-              return done();
+            if (!req.service.api.signatureVersion && !req.service.config.signatureVersion) return done();
             var identityType = getIdentityType(req);
             if (identityType === "bearer") {
               req.service.config.getToken(function(err) {
@@ -6088,8 +5997,7 @@ var require_event_listeners = __commonJS({
           }
           var operation = req.service.api.operations[req.operation];
           var authtype = operation ? operation.authtype : "";
-          if (!req.service.api.signatureVersion && !authtype && !req.service.config.signatureVersion)
-            return done();
+          if (!req.service.api.signatureVersion && !authtype && !req.service.config.signatureVersion) return done();
           if (req.service.getSignerClass(req) === AWS.Signers.V4) {
             var body = req.httpRequest.body || "";
             if (authtype.indexOf("unsigned-body") >= 0) {
@@ -6147,8 +6055,7 @@ var require_event_listeners = __commonJS({
         });
         add("RESTART", "restart", function RESTART() {
           var err = this.response.error;
-          if (!err || !err.retryable)
-            return;
+          if (!err || !err.retryable) return;
           this.httpRequest = new AWS.HttpRequest(
             this.service.endpoint,
             this.service.region
@@ -6164,8 +6071,7 @@ var require_event_listeners = __commonJS({
         addAsync("SIGN", "sign", function SIGN(req, done) {
           var service = req.service;
           var identityType = getIdentityType(req);
-          if (!identityType || identityType.length === 0)
-            return done();
+          if (!identityType || identityType.length === 0) return done();
           if (identityType === "bearer") {
             service.config.getToken(function(err, token) {
               if (err) {
@@ -6323,10 +6229,8 @@ var require_event_listeners = __commonJS({
           var timeDiff = (resp.request.service.getSkewCorrectedDate() - this.signedAt) / 1e3;
           if (timeDiff >= 60 * 10) {
             this.emit("sign", [this], function(err) {
-              if (err)
-                done(err);
-              else
-                executeSend();
+              if (err) done(err);
+              else executeSend();
             });
           } else {
             executeSend();
@@ -6380,10 +6284,10 @@ var require_event_listeners = __commonJS({
           }
         });
         add("INVALIDATE_CREDENTIALS", "retry", function INVALIDATE_CREDENTIALS(resp) {
-          if (!resp.error)
-            return;
+          if (!resp.error) return;
           switch (resp.error.code) {
             case "RequestExpired":
+            // EC2 only
             case "ExpiredTokenException":
             case "ExpiredToken":
               resp.error.retryable = true;
@@ -6392,8 +6296,7 @@ var require_event_listeners = __commonJS({
         });
         add("EXPIRED_SIGNATURE", "retry", function EXPIRED_SIGNATURE(resp) {
           var err = resp.error;
-          if (!err)
-            return;
+          if (!err) return;
           if (typeof err.code === "string" && typeof err.message === "string") {
             if (err.code.match(/Signature/) && err.message.match(/expired/)) {
               resp.error.retryable = true;
@@ -6401,8 +6304,7 @@ var require_event_listeners = __commonJS({
           }
         });
         add("CLOCK_SKEWED", "retry", function CLOCK_SKEWED(resp) {
-          if (!resp.error)
-            return;
+          if (!resp.error) return;
           if (this.service.clockSkewError(resp.error) && this.service.config.correctClockSkew) {
             resp.error.retryable = true;
           }
@@ -6468,8 +6370,7 @@ var require_event_listeners = __commonJS({
         add("LOG_REQUEST", "complete", function LOG_REQUEST(resp) {
           var req = resp.request;
           var logger = req.service.config.logger;
-          if (!logger)
-            return;
+          if (!logger) return;
           function filterSensitiveLog(inputShape, shape) {
             if (!shape) {
               return shape;
@@ -6516,16 +6417,13 @@ var require_event_listeners = __commonJS({
             }
             var params = __require("util").inspect(censoredParams, true, null);
             var message = "";
-            if (ansi)
-              message += "\x1B[33m";
+            if (ansi) message += "\x1B[33m";
             message += "[AWS " + req.service.serviceIdentifier + " " + status;
             message += " " + delta.toString() + "s " + resp.retryCount + " retries]";
-            if (ansi)
-              message += "\x1B[0;1m";
+            if (ansi) message += "\x1B[0;1m";
             message += " " + AWS.util.string.lowerFirst(req.operation);
             message += "(" + params + ")";
-            if (ansi)
-              message += "\x1B[0m";
+            if (ansi) message += "\x1B[0m";
             return message;
           }
           var line = buildMessage();
@@ -6589,15 +6487,11 @@ var require_state_machine = __commonJS({
       var state = self.states[self.currentState];
       state.fn.call(bindObject || self, inputError, function(err) {
         if (err) {
-          if (state.fail)
-            self.currentState = state.fail;
-          else
-            return done ? done.call(bindObject, err) : null;
+          if (state.fail) self.currentState = state.fail;
+          else return done ? done.call(bindObject, err) : null;
         } else {
-          if (state.accept)
-            self.currentState = state.accept;
-          else
-            return done ? done.call(bindObject) : null;
+          if (state.accept) self.currentState = state.accept;
+          else return done ? done.call(bindObject) : null;
         }
         if (self.currentState === finalState) {
           return done ? done.call(bindObject, err) : null;
@@ -6614,8 +6508,7 @@ var require_state_machine = __commonJS({
         fn = failState;
         failState = null;
       }
-      if (!this.currentState)
-        this.currentState = name;
+      if (!this.currentState) this.currentState = name;
       this.states[name] = { accept: acceptState, fail: failState, fn };
       return this;
     };
@@ -8367,8 +8260,7 @@ var require_request = __commonJS({
         callback = AWS.util.fn.makeAsync(callback, 3);
         function wrappedCallback(response) {
           callback.call(response, response.error, response.data, function(result) {
-            if (result === false)
-              return;
+            if (result === false) return;
             if (response.hasNextPage()) {
               response.nextPage().on("complete", wrappedCallback).send();
             } else {
@@ -8388,14 +8280,11 @@ var require_request = __commonJS({
       eachItem: function eachItem(callback) {
         var self = this;
         function wrappedCallback(err, data) {
-          if (err)
-            return callback(err, null);
-          if (data === null)
-            return callback(null, null);
+          if (err) return callback(err, null);
+          if (data === null) return callback(null, null);
           var config = self.service.paginationConfig(self.operation);
           var resultKey = config.resultKey;
-          if (Array.isArray(resultKey))
-            resultKey = resultKey[0];
+          if (Array.isArray(resultKey)) resultKey = resultKey[0];
           var items = jmespath.search(data, resultKey);
           var continueIteration = true;
           AWS.util.arrayEach(items, function(item) {
@@ -8540,15 +8429,12 @@ var require_request = __commonJS({
           done = args;
           args = null;
         }
-        if (!done)
-          done = function() {
-          };
-        if (!args)
-          args = this.eventParameters(eventName, this.response);
+        if (!done) done = function() {
+        };
+        if (!args) args = this.eventParameters(eventName, this.response);
         var origEmit = AWS.SequentialExecutor.prototype.emit;
         origEmit.call(this, eventName, args, function(err) {
-          if (err)
-            this.response.error = err;
+          if (err) this.response.error = err;
           done.call(this, err);
         });
       },
@@ -8697,10 +8583,8 @@ var require_response = __commonJS({
           this.error = e;
         }
         if (!this.hasNextPage()) {
-          if (callback)
-            callback(this.error, null);
-          else if (this.error)
-            throw this.error;
+          if (callback) callback(this.error, null);
+          else if (this.error) throw this.error;
           return null;
         }
         var params = AWS.util.copy(this.request.params);
@@ -8708,8 +8592,7 @@ var require_response = __commonJS({
           return callback ? callback(null, null) : null;
         } else {
           var inputTokens = config.inputToken;
-          if (typeof inputTokens === "string")
-            inputTokens = [inputTokens];
+          if (typeof inputTokens === "string") inputTokens = [inputTokens];
           for (var i = 0; i < inputTokens.length; i++) {
             params[inputTokens[i]] = this.nextPageTokens[i];
           }
@@ -8723,23 +8606,18 @@ var require_response = __commonJS({
        */
       hasNextPage: function hasNextPage() {
         this.cacheNextPageTokens();
-        if (this.nextPageTokens)
-          return true;
-        if (this.nextPageTokens === void 0)
-          return void 0;
-        else
-          return false;
+        if (this.nextPageTokens) return true;
+        if (this.nextPageTokens === void 0) return void 0;
+        else return false;
       },
       /**
        * @api private
        */
       cacheNextPageTokens: function cacheNextPageTokens() {
-        if (Object.prototype.hasOwnProperty.call(this, "nextPageTokens"))
-          return this.nextPageTokens;
+        if (Object.prototype.hasOwnProperty.call(this, "nextPageTokens")) return this.nextPageTokens;
         this.nextPageTokens = void 0;
         var config = this.request.service.paginationConfig(this.request.operation);
-        if (!config)
-          return this.nextPageTokens;
+        if (!config) return this.nextPageTokens;
         this.nextPageTokens = null;
         if (config.moreResults) {
           if (!jmespath.search(this.data, config.moreResults)) {
@@ -8747,8 +8625,7 @@ var require_response = __commonJS({
           }
         }
         var exprs = config.outputToken;
-        if (typeof exprs === "string")
-          exprs = [exprs];
+        if (typeof exprs === "string") exprs = [exprs];
         AWS.util.arrayEach.call(this, exprs, function(expr) {
           var output = jmespath.search(this.data, expr);
           if (output) {
@@ -8782,8 +8659,7 @@ var require_resource_waiter2 = __commonJS({
           }
         }
       });
-      if (!acceptorMatched && resp.error)
-        state = "failure";
+      if (!acceptorMatched && resp.error) state = "failure";
       if (state === "success") {
         waiter2.setSuccess(resp);
       } else {
@@ -8823,11 +8699,9 @@ var require_resource_waiter2 = __commonJS({
           } catch (err) {
             return false;
           }
-          if (!Array.isArray(results))
-            results = [results];
+          if (!Array.isArray(results)) results = [results];
           var numResults = results.length;
-          if (!numResults)
-            return false;
+          if (!numResults) return false;
           for (var ind = 0; ind < numResults; ind++) {
             if (!jmespath.strictDeepEqual(results[ind], expected)) {
               return false;
@@ -8841,8 +8715,7 @@ var require_resource_waiter2 = __commonJS({
           } catch (err) {
             return false;
           }
-          if (!Array.isArray(results))
-            results = [results];
+          if (!Array.isArray(results)) results = [results];
           var numResults = results.length;
           for (var ind = 0; ind < numResults; ind++) {
             if (jmespath.strictDeepEqual(results[ind], expected)) {
@@ -8894,8 +8767,7 @@ var require_resource_waiter2 = __commonJS({
         request._waiter = this;
         request.response.maxRetries = this.config.maxAttempts;
         request.addListeners(this.listeners);
-        if (callback)
-          request.send(callback);
+        if (callback) request.send(callback);
         return request;
       },
       setSuccess: function setSuccess(resp) {
@@ -8936,8 +8808,7 @@ var require_v2 = __commonJS({
     var inherit = AWS.util.inherit;
     AWS.Signers.V2 = inherit(AWS.Signers.RequestSigner, {
       addAuthorization: function addAuthorization(credentials, date) {
-        if (!date)
-          date = AWS.util.date.getDate();
+        if (!date) date = AWS.util.date.getDate();
         var r = this.request;
         r.params.Timestamp = AWS.util.date.iso8601(date);
         r.params.SignatureVersion = "2";
@@ -9170,8 +9041,7 @@ var require_v4 = __commonJS({
           qs["Cache-Control"] = this.request.headers["Cache-Control"];
         }
         AWS.util.each.call(this, this.request.headers, function(key, value) {
-          if (key === expiresHeader)
-            return;
+          if (key === expiresHeader) return;
           if (this.isSignableHeader(key)) {
             var lowerKey = key.toLowerCase();
             if (lowerKey.indexOf("x-amz-meta-") === 0) {
@@ -9212,8 +9082,7 @@ var require_v4 = __commonJS({
       },
       canonicalString: function canonicalString() {
         var parts = [], pathname = this.request.pathname();
-        if (this.serviceName !== "s3" && this.signatureVersion !== "s3v4")
-          pathname = AWS.util.uriEscapePath(pathname);
+        if (this.serviceName !== "s3" && this.signatureVersion !== "s3v4") pathname = AWS.util.uriEscapePath(pathname);
         parts.push(this.request.method);
         parts.push(pathname);
         parts.push(this.request.search());
@@ -9252,8 +9121,7 @@ var require_v4 = __commonJS({
         var keys = [];
         AWS.util.each.call(this, this.request.headers, function(key) {
           key = key.toLowerCase();
-          if (this.isSignableHeader(key))
-            keys.push(key);
+          if (this.isSignableHeader(key)) keys.push(key);
         });
         return keys.sort().join(";");
       },
@@ -9287,8 +9155,7 @@ var require_v4 = __commonJS({
         "x-amzn-trace-id"
       ],
       isSignableHeader: function isSignableHeader(key) {
-        if (key.toLowerCase().indexOf("x-amz-") === 0)
-          return true;
+        if (key.toLowerCase().indexOf("x-amz-") === 0) return true;
         return this.unsignableHeaders.indexOf(key) < 0;
       },
       isPresigned: function isPresigned() {
@@ -9364,8 +9231,7 @@ var require_s3 = __commonJS({
         parts.push(r.headers["Content-Type"] || "");
         parts.push(r.headers["presigned-expires"] || "");
         var headers = this.canonicalizedAmzHeaders();
-        if (headers)
-          parts.push(headers);
+        if (headers) parts.push(headers);
         parts.push(this.canonicalizedResource());
         return parts.join("\n");
       },
@@ -9483,8 +9349,7 @@ var require_presign = __commonJS({
         queryParams["Signature"] = auth.pop();
         queryParams["AWSAccessKeyId"] = auth.join(":");
         AWS.util.each(request.httpRequest.headers, function(key, value) {
-          if (key === expiresHeader)
-            key = "Expires";
+          if (key === expiresHeader) key = "Expires";
           if (key.indexOf("x-amz-meta-") === 0) {
             delete queryParams[key];
             key = key.toLowerCase();
@@ -9523,16 +9388,14 @@ var require_presign = __commonJS({
         request.emit("beforePresign", [request]);
         if (callback) {
           request.build(function() {
-            if (this.response.error)
-              callback(this.response.error);
+            if (this.response.error) callback(this.response.error);
             else {
               callback(null, AWS.util.urlFormat(request.httpRequest.endpoint));
             }
           });
         } else {
           request.build();
-          if (request.response.error)
-            throw request.response.error;
+          if (request.response.error) throw request.response.error;
           return AWS.util.urlFormat(request.httpRequest.endpoint);
         }
       }
@@ -9650,8 +9513,7 @@ var require_param_validator = __commonJS({
         this.errors.push(AWS.util.error(new Error(message), { code }));
       },
       validateStructure: function validateStructure(shape, params, context) {
-        if (shape.isDocument)
-          return true;
+        if (shape.isDocument) return true;
         this.validateType(params, context, ["object"], "structure");
         var paramName;
         for (var i = 0; shape.required && i < shape.required.length; i++) {
@@ -9665,8 +9527,7 @@ var require_param_validator = __commonJS({
           }
         }
         for (paramName in params) {
-          if (!Object.prototype.hasOwnProperty.call(params, paramName))
-            continue;
+          if (!Object.prototype.hasOwnProperty.call(params, paramName)) continue;
           var paramValue = params[paramName], memberShape = shape.members[paramName];
           if (memberShape !== void 0) {
             var memberContext = [context, paramName].join(".");
@@ -9704,8 +9565,7 @@ var require_param_validator = __commonJS({
         if (this.validateType(params, context, ["object"], "map")) {
           var mapCount = 0;
           for (var param in params) {
-            if (!Object.prototype.hasOwnProperty.call(params, param))
-              continue;
+            if (!Object.prototype.hasOwnProperty.call(params, param)) continue;
             this.validateMember(
               shape.key,
               param,
@@ -9796,23 +9656,17 @@ var require_param_validator = __commonJS({
         }
       },
       validateType: function validateType(value, context, acceptedTypes, type) {
-        if (value === null || value === void 0)
-          return false;
+        if (value === null || value === void 0) return false;
         var foundInvalidType = false;
         for (var i = 0; i < acceptedTypes.length; i++) {
           if (typeof acceptedTypes[i] === "string") {
-            if (typeof value === acceptedTypes[i])
-              return true;
+            if (typeof value === acceptedTypes[i]) return true;
           } else if (acceptedTypes[i] instanceof RegExp) {
-            if ((value || "").toString().match(acceptedTypes[i]))
-              return true;
+            if ((value || "").toString().match(acceptedTypes[i])) return true;
           } else {
-            if (value instanceof acceptedTypes[i])
-              return true;
-            if (AWS.util.isType(value, acceptedTypes[i]))
-              return true;
-            if (!type && !foundInvalidType)
-              acceptedTypes = acceptedTypes.slice();
+            if (value instanceof acceptedTypes[i]) return true;
+            if (AWS.util.isType(value, acceptedTypes[i])) return true;
+            if (!type && !foundInvalidType) acceptedTypes = acceptedTypes.slice();
             acceptedTypes[i] = AWS.util.typeName(acceptedTypes[i]);
           }
           foundInvalidType = true;
@@ -9826,39 +9680,30 @@ var require_param_validator = __commonJS({
         return false;
       },
       validateNumber: function validateNumber(shape, value, context) {
-        if (value === null || value === void 0)
-          return;
+        if (value === null || value === void 0) return;
         if (typeof value === "string") {
           var castedValue = parseFloat(value);
-          if (castedValue.toString() === value)
-            value = castedValue;
+          if (castedValue.toString() === value) value = castedValue;
         }
         if (this.validateType(value, context, ["number"])) {
           this.validateRange(shape, value, context, "numeric value");
         }
       },
       validatePayload: function validatePayload(value, context) {
-        if (value === null || value === void 0)
-          return;
-        if (typeof value === "string")
-          return;
-        if (value && typeof value.byteLength === "number")
-          return;
+        if (value === null || value === void 0) return;
+        if (typeof value === "string") return;
+        if (value && typeof value.byteLength === "number") return;
         if (AWS.util.isNode()) {
           var Stream = AWS.util.stream.Stream;
-          if (AWS.util.Buffer.isBuffer(value) || value instanceof Stream)
-            return;
+          if (AWS.util.Buffer.isBuffer(value) || value instanceof Stream) return;
         } else {
-          if (typeof Blob !== void 0 && value instanceof Blob)
-            return;
+          if (typeof Blob !== void 0 && value instanceof Blob) return;
         }
         var types = ["Buffer", "Stream", "File", "Blob", "ArrayBuffer", "DataView"];
         if (value) {
           for (var i = 0; i < types.length; i++) {
-            if (AWS.util.isType(value, types[i]))
-              return;
-            if (AWS.util.typeName(value.constructor) === types[i])
-              return;
+            if (AWS.util.isType(value, types[i])) return;
+            if (AWS.util.typeName(value.constructor) === types[i]) return;
           }
         }
         this.fail("InvalidParameterType", "Expected " + context + " to be a string, Buffer, Stream, Blob, or typed array object");
@@ -10126,14 +9971,10 @@ var require_v35 = __commonJS({
     function _default(name, version, hashfunc) {
       var generateUUID = function(value, namespace, buf, offset) {
         var off = buf && offset || 0;
-        if (typeof value == "string")
-          value = stringToBytes(value);
-        if (typeof namespace == "string")
-          namespace = uuidToBytes(namespace);
-        if (!Array.isArray(value))
-          throw TypeError("value must be an array of bytes");
-        if (!Array.isArray(namespace) || namespace.length !== 16)
-          throw TypeError("namespace must be uuid string or an Array of 16 byte values");
+        if (typeof value == "string") value = stringToBytes(value);
+        if (typeof namespace == "string") namespace = uuidToBytes(namespace);
+        if (!Array.isArray(value)) throw TypeError("value must be an array of bytes");
+        if (!Array.isArray(namespace) || namespace.length !== 16) throw TypeError("namespace must be uuid string or an Array of 16 byte values");
         var bytes = hashfunc(namespace.concat(value));
         bytes[6] = bytes[6] & 15 | version;
         bytes[8] = bytes[8] & 63 | 128;
@@ -10339,8 +10180,7 @@ var require_util = __commonJS({
       userAgent: function userAgent() {
         var name = util.environment;
         var agent = "aws-sdk-" + name + "/" + require_core().VERSION;
-        if (name === "nodejs")
-          agent += " " + util.engine();
+        if (name === "nodejs") agent += " " + util.engine();
         return agent;
       },
       uriEscape: function uriEscape(string) {
@@ -10389,8 +10229,7 @@ var require_util = __commonJS({
         return items.join("&");
       },
       readFileSync: function readFileSync(path) {
-        if (util.isBrowser())
-          return null;
+        if (util.isBrowser()) return null;
         return __require("fs").readFileSync(path, "utf-8");
       },
       base64: {
@@ -10436,16 +10275,13 @@ var require_util = __commonJS({
           }
         },
         toStream: function toStream(buffer) {
-          if (!util.Buffer.isBuffer(buffer))
-            buffer = util.buffer.toBuffer(buffer);
+          if (!util.Buffer.isBuffer(buffer)) buffer = util.buffer.toBuffer(buffer);
           var readable = new util.stream.Readable();
           var pos = 0;
           readable._read = function(size) {
-            if (pos >= buffer.length)
-              return readable.push(null);
+            if (pos >= buffer.length) return readable.push(null);
             var end = pos + size;
-            if (end > buffer.length)
-              end = buffer.length;
+            if (end > buffer.length) end = buffer.length;
             readable.push(buffer.slice(pos, end));
             pos = end;
           };
@@ -10469,10 +10305,8 @@ var require_util = __commonJS({
       },
       string: {
         byteLength: function byteLength(string) {
-          if (string === null || string === void 0)
-            return 0;
-          if (typeof string === "string")
-            string = util.buffer.toBuffer(string);
+          if (string === null || string === void 0) return 0;
+          if (typeof string === "string") string = util.buffer.toBuffer(string);
           if (typeof string.byteLength === "number") {
             return string.byteLength;
           } else if (typeof string.length === "number") {
@@ -10528,8 +10362,7 @@ var require_util = __commonJS({
         noop: function() {
         },
         callback: function(err) {
-          if (err)
-            throw err;
+          if (err) throw err;
         },
         /**
          * Turn a synchronous function into as "async" function by making it call
@@ -10560,8 +10393,7 @@ var require_util = __commonJS({
          *   requests.
          */
         getDate: function getDate() {
-          if (!AWS)
-            AWS = require_core();
+          if (!AWS) AWS = require_core();
           if (AWS.config.systemClockOffset) {
             return new Date((/* @__PURE__ */ new Date()).getTime() + AWS.config.systemClockOffset);
           } else {
@@ -10617,8 +10449,7 @@ var require_util = __commonJS({
          * @return [String]
          */
         format: function format(date, formatter) {
-          if (!formatter)
-            formatter = "iso8601";
+          if (!formatter) formatter = "iso8601";
           return util.date[formatter](util.date.from(date));
         },
         parseTimestamp: function parseTimestamp(value) {
@@ -10910,15 +10741,12 @@ var require_util = __commonJS({
           return (crc ^ -1) >>> 0;
         },
         hmac: function hmac(key, string, digest, fn) {
-          if (!digest)
-            digest = "binary";
+          if (!digest) digest = "binary";
           if (digest === "buffer") {
             digest = void 0;
           }
-          if (!fn)
-            fn = "sha256";
-          if (typeof string === "string")
-            string = util.buffer.toBuffer(string);
+          if (!fn) fn = "sha256";
+          if (typeof string === "string") string = util.buffer.toBuffer(string);
           return util.crypto.lib.createHmac(fn, key).update(string).digest(digest);
         },
         md5: function md5(data, digest, callback) {
@@ -10935,12 +10763,10 @@ var require_util = __commonJS({
           if (digest === "buffer") {
             digest = void 0;
           }
-          if (typeof data === "string")
-            data = util.buffer.toBuffer(data);
+          if (typeof data === "string") data = util.buffer.toBuffer(data);
           var sliceFn = util.arraySliceFn(data);
           var isBuffer = util.Buffer.isBuffer(data);
-          if (util.isBrowser() && typeof ArrayBuffer !== "undefined" && data && data.buffer instanceof ArrayBuffer)
-            isBuffer = true;
+          if (util.isBrowser() && typeof ArrayBuffer !== "undefined" && data && data.buffer instanceof ArrayBuffer) isBuffer = true;
           if (callback && typeof data === "object" && typeof data.on === "function" && !isBuffer) {
             data.on("data", function(chunk) {
               hash.update(chunk);
@@ -10969,8 +10795,7 @@ var require_util = __commonJS({
                 return;
               }
               var back = index + size;
-              if (back > data.size)
-                back = data.size;
+              if (back > data.size) back = data.size;
               reader.readAsArrayBuffer(sliceFn.call(data, index, back));
             };
             reader._continueReading();
@@ -10979,8 +10804,7 @@ var require_util = __commonJS({
               data = new util.Buffer(new Uint8Array(data));
             }
             var out = hash.update(data).digest(digest);
-            if (callback)
-              callback(null, out);
+            if (callback) callback(null, out);
             return out;
           }
         },
@@ -11002,8 +10826,7 @@ var require_util = __commonJS({
         for (var key in object) {
           if (Object.prototype.hasOwnProperty.call(object, key)) {
             var ret = iterFunction.call(this, key, object[key]);
-            if (ret === util.abort)
-              break;
+            if (ret === util.abort) break;
           }
         }
       },
@@ -11011,8 +10834,7 @@ var require_util = __commonJS({
         for (var idx in array) {
           if (Object.prototype.hasOwnProperty.call(array, idx)) {
             var ret = iterFunction.call(this, array[idx], parseInt(idx, 10));
-            if (ret === util.abort)
-              break;
+            if (ret === util.abort) break;
           }
         }
       },
@@ -11026,8 +10848,7 @@ var require_util = __commonJS({
         return util.update(util.copy(obj1), obj2);
       },
       copy: function copy(object) {
-        if (object === null || object === void 0)
-          return object;
+        if (object === null || object === void 0) return object;
         var dupe = {};
         for (var key in object) {
           dupe[key] = object[key];
@@ -11047,13 +10868,11 @@ var require_util = __commonJS({
         return typeof fn === "function" ? fn : null;
       },
       isType: function isType(obj, type) {
-        if (typeof type === "function")
-          type = util.typeName(type);
+        if (typeof type === "function") type = util.typeName(type);
         return Object.prototype.toString.call(obj) === "[object " + type + "]";
       },
       typeName: function typeName(type) {
-        if (Object.prototype.hasOwnProperty.call(type, "name"))
-          return type.name;
+        if (Object.prototype.hasOwnProperty.call(type, "name")) return type.name;
         var str = type.toString();
         var match = str.match(/^\s*function (.+)\(/);
         return match ? match[1] : str;
@@ -11149,8 +10968,7 @@ var require_util = __commonJS({
        * @api private
        */
       hideProperties: function hideProperties(obj, props) {
-        if (typeof Object.defineProperty !== "function")
-          return;
+        if (typeof Object.defineProperty !== "function") return;
         util.arrayEach(props, function(key) {
           Object.defineProperty(obj, key, {
             enumerable: false,
@@ -11234,10 +11052,8 @@ var require_util = __commonJS({
           }
         }
         util.crypto.sha256(body, "hex", function(err, sha) {
-          if (err)
-            done(err);
-          else
-            done(null, sha);
+          if (err) done(err);
+          else done(null, sha);
         });
       },
       /**
@@ -11284,10 +11100,8 @@ var require_util = __commonJS({
         if (PromiseDependency === void 0 && typeof Promise !== "undefined") {
           PromiseDependency = Promise;
         }
-        if (typeof PromiseDependency !== "function")
-          deletePromises = true;
-        if (!Array.isArray(constructors))
-          constructors = [constructors];
+        if (typeof PromiseDependency !== "function") deletePromises = true;
+        if (!Array.isArray(constructors)) constructors = [constructors];
         for (var ind = 0; ind < constructors.length; ind++) {
           var constructor = constructors[ind];
           if (deletePromises) {
@@ -11327,21 +11141,17 @@ var require_util = __commonJS({
        * @api private
        */
       isDualstackAvailable: function isDualstackAvailable(service) {
-        if (!service)
-          return false;
+        if (!service) return false;
         var metadata = require_metadata();
-        if (typeof service !== "string")
-          service = service.serviceIdentifier;
-        if (typeof service !== "string" || !metadata.hasOwnProperty(service))
-          return false;
+        if (typeof service !== "string") service = service.serviceIdentifier;
+        if (typeof service !== "string" || !metadata.hasOwnProperty(service)) return false;
         return !!metadata[service].dualstackAvailable;
       },
       /**
        * @api private
        */
       calculateRetryDelay: function calculateRetryDelay(retryCount, retryDelayOptions, err) {
-        if (!retryDelayOptions)
-          retryDelayOptions = {};
+        if (!retryDelayOptions) retryDelayOptions = {};
         var customBackoff = retryDelayOptions.customBackoff || null;
         if (typeof customBackoff === "function") {
           return customBackoff(retryCount, err);
@@ -11354,15 +11164,13 @@ var require_util = __commonJS({
        * @api private
        */
       handleRequestWithRetries: function handleRequestWithRetries(httpRequest, options, cb) {
-        if (!options)
-          options = {};
+        if (!options) options = {};
         var http = AWS.HttpClient.getInstance();
         var httpOptions = options.httpOptions || {};
         var retryCount = 0;
         var errCallback = function(err) {
           var maxRetries = options.maxRetries || 0;
-          if (err && err.code === "TimeoutError")
-            err.retryable = true;
+          if (err && err.code === "TimeoutError") err.retryable = true;
           if (err && err.retryable && retryCount < maxRetries) {
             var delay = util.calculateRetryDelay(retryCount, options.retryDelayOptions, err);
             if (delay >= 0) {
@@ -11392,8 +11200,7 @@ var require_util = __commonJS({
                     retryable: statusCode >= 500 || statusCode === 429
                   }
                 );
-                if (retryAfter && err.retryable)
-                  err.retryAfter = retryAfter;
+                if (retryAfter && err.retryable) err.retryAfter = retryAfter;
                 errCallback(err);
               }
             });
@@ -11437,11 +11244,9 @@ var require_util = __commonJS({
        */
       getRequestPayloadShape: function getRequestPayloadShape(req) {
         var operations = req.service.api.operations;
-        if (!operations)
-          return void 0;
+        if (!operations) return void 0;
         var operation = (operations || {})[req.operation];
-        if (!operation || !operation.input || !operation.input.payload)
-          return void 0;
+        if (!operation || !operation.input || !operation.input.payload) return void 0;
         return operation.input.members[operation.input.payload];
       },
       getProfilesFromSharedConfig: function getProfilesFromSharedConfig(iniLoader, filename) {
@@ -11459,8 +11264,7 @@ var require_util = __commonJS({
             filename: filename || process.env[util.configOptInEnv] && process.env[util.sharedCredentialsFileEnv]
           });
         } catch (error) {
-          if (!process.env[util.configOptInEnv])
-            throw error;
+          if (!process.env[util.configOptInEnv]) throw error;
         }
         for (var i = 0, profileNames = Object.keys(profilesFromConfig); i < profileNames.length; i++) {
           profiles[profileNames[i]] = objectAssign(profiles[profileNames[i]] || {}, profilesFromConfig[profileNames[i]]);
@@ -11494,8 +11298,7 @@ var require_util = __commonJS({
           };
         },
         build: function buildARN(arnObject) {
-          if (arnObject.service === void 0 || arnObject.region === void 0 || arnObject.accountId === void 0 || arnObject.resource === void 0)
-            throw util.error(new Error("Input ARN object is invalid"));
+          if (arnObject.service === void 0 || arnObject.region === void 0 || arnObject.accountId === void 0 || arnObject.resource === void 0) throw util.error(new Error("Input ARN object is invalid"));
           return "arn:" + (arnObject.partition || "aws") + ":" + arnObject.service + ":" + arnObject.region + ":" + arnObject.accountId + ":" + arnObject.resource;
         }
       },
@@ -11629,8 +11432,7 @@ var require_int64 = __commonJS({
       if (bytes.length !== 8) {
         throw new Error("Int64 buffers must be exactly 8 bytes");
       }
-      if (!util.Buffer.isBuffer(bytes))
-        bytes = toBuffer(bytes);
+      if (!util.Buffer.isBuffer(bytes)) bytes = toBuffer(bytes);
       this.bytes = bytes;
     }
     Int64.fromNumber = function(number) {
@@ -11686,8 +11488,7 @@ var require_split_message = __commonJS({
     var CHECKSUM_LENGTH = 4;
     var MINIMUM_MESSAGE_LENGTH = PRELUDE_LENGTH + CHECKSUM_LENGTH * 2;
     function splitMessage(message) {
-      if (!util.Buffer.isBuffer(message))
-        message = toBuffer(message);
+      if (!util.Buffer.isBuffer(message)) message = toBuffer(message);
       if (message.length < MINIMUM_MESSAGE_LENGTH) {
         throw new Error("Provided message too short to accommodate event stream message overhead");
       }
@@ -12091,8 +11892,7 @@ var require_configuration = __commonJS({
         enabled: void 0,
         host: void 0
       };
-      if (fromEnvironment(config) || fromConfigFile(config))
-        return toJSType(config);
+      if (fromEnvironment(config) || fromConfigFile(config)) return toJSType(config);
       return toJSType(config);
     }
     function fromEnvironment(config) {
@@ -12113,8 +11913,7 @@ var require_configuration = __commonJS({
       } catch (err) {
         return false;
       }
-      if (!sharedFileConfig)
-        return config;
+      if (!sharedFileConfig) return config;
       config.port = config.port || sharedFileConfig.csm_port;
       config.enabled = config.enabled || sharedFileConfig.csm_enabled;
       config.clientId = config.clientId || sharedFileConfig.csm_client_id;
@@ -12147,8 +11946,7 @@ var require_ini_loader = __commonJS({
     function getProfiles(fileContent) {
       var tmpContent = {};
       Object.keys(fileContent).forEach(function(sectionName) {
-        if (/^sso-session\s/.test(sectionName))
-          return;
+        if (/^sso-session\s/.test(sectionName)) return;
         Object.defineProperty(tmpContent, sectionName.replace(/^profile\s/, ""), {
           value: fileContent[sectionName],
           enumerable: true
@@ -12159,8 +11957,7 @@ var require_ini_loader = __commonJS({
     function getSsoSessions(fileContent) {
       var tmpContent = {};
       Object.keys(fileContent).forEach(function(sectionName) {
-        if (!/^sso-session\s/.test(sectionName))
-          return;
+        if (!/^sso-session\s/.test(sectionName)) return;
         Object.defineProperty(tmpContent, sectionName.replace(/^sso-session\s/, ""), {
           value: fileContent[sectionName],
           enumerable: true
@@ -12269,8 +12066,7 @@ var require_config_regional_endpoint = __commonJS({
   "../../node_modules/.pnpm/aws-sdk@2.1692.0/node_modules/aws-sdk/lib/config_regional_endpoint.js"(exports, module) {
     var AWS = require_core();
     function validateRegionalEndpointsFlagValue(configValue, errorOptions) {
-      if (typeof configValue !== "string")
-        return void 0;
+      if (typeof configValue !== "string") return void 0;
       else if (["legacy", "regional"].indexOf(configValue.toLowerCase()) >= 0) {
         return configValue.toLowerCase();
       } else {
@@ -12285,19 +12081,16 @@ var require_config_regional_endpoint = __commonJS({
           code: "InvalidConfiguration",
           message: 'invalid "' + options.clientConfig + '" configuration. Expect "legacy"  or "regional". Got "' + originalConfig[options.clientConfig] + '".'
         });
-        if (resolved)
-          return resolved;
+        if (resolved) return resolved;
       }
-      if (!AWS.util.isNode())
-        return resolved;
+      if (!AWS.util.isNode()) return resolved;
       if (Object.prototype.hasOwnProperty.call(process.env, options.env)) {
         var envFlag = process.env[options.env];
         resolved = validateRegionalEndpointsFlagValue(envFlag, {
           code: "InvalidEnvironmentalVariable",
           message: "invalid " + options.env + ' environmental variable. Expect "legacy"  or "regional". Got "' + process.env[options.env] + '".'
         });
-        if (resolved)
-          return resolved;
+        if (resolved) return resolved;
       }
       var profile = {};
       try {
@@ -12312,8 +12105,7 @@ var require_config_regional_endpoint = __commonJS({
           code: "InvalidConfiguration",
           message: "invalid " + options.sharedConfig + ' profile config. Expect "legacy"  or "regional". Got "' + profile[options.sharedConfig] + '".'
         });
-        if (resolved)
-          return resolved;
+        if (resolved) return resolved;
       }
       return resolved;
     }
@@ -12355,10 +12147,8 @@ var require_sts = __commonJS({
        *   @see AWS.TemporaryCredentials
        */
       credentialsFrom: function credentialsFrom(data, credentials) {
-        if (!data)
-          return null;
-        if (!credentials)
-          credentials = new AWS.TemporaryCredentials();
+        if (!data) return null;
+        if (!credentials) credentials = new AWS.TemporaryCredentials();
         credentials.expired = false;
         credentials.accessKeyId = data.Credentials.AccessKeyId;
         credentials.secretAccessKey = data.Credentials.SecretAccessKey;
@@ -14008,8 +13798,7 @@ var require_cognito_identity_credentials = __commonJS({
        * @api private
        */
       loadCredentials: function loadCredentials(data, credentials) {
-        if (!data || !credentials)
-          return;
+        if (!data || !credentials) return;
         credentials.expired = false;
         credentials.accessKeyId = data.Credentials.AccessKeyId;
         credentials.secretAccessKey = data.Credentials.SecretKey;
@@ -14119,7 +13908,7 @@ var require_cognito_identity_credentials = __commonJS({
       /**
        * @api private
        */
-      storage: function() {
+      storage: (function() {
         try {
           var storage = AWS.util.isBrowser() && window.localStorage !== null && typeof window.localStorage === "object" ? window.localStorage : {};
           storage["aws.test-storage"] = "foobar";
@@ -14128,7 +13917,7 @@ var require_cognito_identity_credentials = __commonJS({
         } catch (_) {
           return {};
         }
-      }()
+      })()
     });
   }
 });
@@ -14405,8 +14194,7 @@ var require_Utility = __commonJS({
             source = sources[i];
             if (source != null) {
               for (key in source) {
-                if (!hasProp.call(source, key))
-                  continue;
+                if (!hasProp.call(source, key)) continue;
                 target[key] = source[key];
               }
             }
@@ -14434,8 +14222,7 @@ var require_Utility = __commonJS({
           return !val.length;
         } else {
           for (key in val) {
-            if (!hasProp.call(val, key))
-              continue;
+            if (!hasProp.call(val, key)) continue;
             return false;
           }
           return true;
@@ -14468,7 +14255,7 @@ var require_XMLDOMImplementation = __commonJS({
   "../../node_modules/.pnpm/xmlbuilder@11.0.1/node_modules/xmlbuilder/lib/XMLDOMImplementation.js"(exports, module) {
     (function() {
       var XMLDOMImplementation;
-      module.exports = XMLDOMImplementation = function() {
+      module.exports = XMLDOMImplementation = (function() {
         function XMLDOMImplementation2() {
         }
         XMLDOMImplementation2.prototype.hasFeature = function(feature, version) {
@@ -14487,7 +14274,7 @@ var require_XMLDOMImplementation = __commonJS({
           throw new Error("This DOM method is not implemented.");
         };
         return XMLDOMImplementation2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -14497,14 +14284,14 @@ var require_XMLDOMErrorHandler = __commonJS({
   "../../node_modules/.pnpm/xmlbuilder@11.0.1/node_modules/xmlbuilder/lib/XMLDOMErrorHandler.js"(exports, module) {
     (function() {
       var XMLDOMErrorHandler;
-      module.exports = XMLDOMErrorHandler = function() {
+      module.exports = XMLDOMErrorHandler = (function() {
         function XMLDOMErrorHandler2() {
         }
         XMLDOMErrorHandler2.prototype.handleError = function(error) {
           throw new Error(error);
         };
         return XMLDOMErrorHandler2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -14514,7 +14301,7 @@ var require_XMLDOMStringList = __commonJS({
   "../../node_modules/.pnpm/xmlbuilder@11.0.1/node_modules/xmlbuilder/lib/XMLDOMStringList.js"(exports, module) {
     (function() {
       var XMLDOMStringList;
-      module.exports = XMLDOMStringList = function() {
+      module.exports = XMLDOMStringList = (function() {
         function XMLDOMStringList2(arr) {
           this.arr = arr || [];
         }
@@ -14530,7 +14317,7 @@ var require_XMLDOMStringList = __commonJS({
           return this.arr.indexOf(str) !== -1;
         };
         return XMLDOMStringList2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -14542,7 +14329,7 @@ var require_XMLDOMConfiguration = __commonJS({
       var XMLDOMConfiguration, XMLDOMErrorHandler, XMLDOMStringList;
       XMLDOMErrorHandler = require_XMLDOMErrorHandler();
       XMLDOMStringList = require_XMLDOMStringList();
-      module.exports = XMLDOMConfiguration = function() {
+      module.exports = XMLDOMConfiguration = (function() {
         function XMLDOMConfiguration2() {
           var clonedSelf;
           this.defaultParams = {
@@ -14589,7 +14376,7 @@ var require_XMLDOMConfiguration = __commonJS({
           }
         };
         return XMLDOMConfiguration2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -14628,7 +14415,7 @@ var require_XMLAttribute = __commonJS({
       var NodeType, XMLAttribute, XMLNode;
       NodeType = require_NodeType();
       XMLNode = require_XMLNode();
-      module.exports = XMLAttribute = function() {
+      module.exports = XMLAttribute = (function() {
         function XMLAttribute2(parent, name, value) {
           this.parent = parent;
           if (this.parent) {
@@ -14712,7 +14499,7 @@ var require_XMLAttribute = __commonJS({
           return true;
         };
         return XMLAttribute2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -14722,7 +14509,7 @@ var require_XMLNamedNodeMap = __commonJS({
   "../../node_modules/.pnpm/xmlbuilder@11.0.1/node_modules/xmlbuilder/lib/XMLNamedNodeMap.js"(exports, module) {
     (function() {
       var XMLNamedNodeMap;
-      module.exports = XMLNamedNodeMap = function() {
+      module.exports = XMLNamedNodeMap = (function() {
         function XMLNamedNodeMap2(nodes) {
           this.nodes = nodes;
         }
@@ -14762,7 +14549,7 @@ var require_XMLNamedNodeMap = __commonJS({
           throw new Error("This DOM method is not implemented.");
         };
         return XMLNamedNodeMap2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -14773,8 +14560,7 @@ var require_XMLElement = __commonJS({
     (function() {
       var NodeType, XMLAttribute, XMLElement, XMLNamedNodeMap, XMLNode, getValue, isFunction, isObject, ref, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -14789,7 +14575,7 @@ var require_XMLElement = __commonJS({
       NodeType = require_NodeType();
       XMLAttribute = require_XMLAttribute();
       XMLNamedNodeMap = require_XMLNamedNodeMap();
-      module.exports = XMLElement = function(superClass) {
+      module.exports = XMLElement = (function(superClass) {
         extend(XMLElement2, superClass);
         function XMLElement2(parent, name, attributes) {
           var child, j, len, ref1;
@@ -14872,8 +14658,7 @@ var require_XMLElement = __commonJS({
           clonedSelf.attribs = {};
           ref1 = this.attribs;
           for (attName in ref1) {
-            if (!hasProp.call(ref1, attName))
-              continue;
+            if (!hasProp.call(ref1, attName)) continue;
             att = ref1[attName];
             clonedSelf.attribs[attName] = att.clone();
           }
@@ -14893,8 +14678,7 @@ var require_XMLElement = __commonJS({
           }
           if (isObject(name)) {
             for (attName in name) {
-              if (!hasProp.call(name, attName))
-                continue;
+              if (!hasProp.call(name, attName)) continue;
               attValue = name[attName];
               this.attribute(attName, attValue);
             }
@@ -15032,7 +14816,7 @@ var require_XMLElement = __commonJS({
           return true;
         };
         return XMLElement2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15043,8 +14827,7 @@ var require_XMLCharacterData = __commonJS({
     (function() {
       var XMLCharacterData, XMLNode, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15055,7 +14838,7 @@ var require_XMLCharacterData = __commonJS({
         return child;
       }, hasProp = {}.hasOwnProperty;
       XMLNode = require_XMLNode();
-      module.exports = XMLCharacterData = function(superClass) {
+      module.exports = XMLCharacterData = (function(superClass) {
         extend(XMLCharacterData2, superClass);
         function XMLCharacterData2(parent) {
           XMLCharacterData2.__super__.constructor.call(this, parent);
@@ -15110,7 +14893,7 @@ var require_XMLCharacterData = __commonJS({
           return true;
         };
         return XMLCharacterData2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15121,8 +14904,7 @@ var require_XMLCData = __commonJS({
     (function() {
       var NodeType, XMLCData, XMLCharacterData, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15134,7 +14916,7 @@ var require_XMLCData = __commonJS({
       }, hasProp = {}.hasOwnProperty;
       NodeType = require_NodeType();
       XMLCharacterData = require_XMLCharacterData();
-      module.exports = XMLCData = function(superClass) {
+      module.exports = XMLCData = (function(superClass) {
         extend(XMLCData2, superClass);
         function XMLCData2(parent, text) {
           XMLCData2.__super__.constructor.call(this, parent);
@@ -15152,7 +14934,7 @@ var require_XMLCData = __commonJS({
           return this.options.writer.cdata(this, this.options.writer.filterOptions(options));
         };
         return XMLCData2;
-      }(XMLCharacterData);
+      })(XMLCharacterData);
     }).call(exports);
   }
 });
@@ -15163,8 +14945,7 @@ var require_XMLComment = __commonJS({
     (function() {
       var NodeType, XMLCharacterData, XMLComment, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15176,7 +14957,7 @@ var require_XMLComment = __commonJS({
       }, hasProp = {}.hasOwnProperty;
       NodeType = require_NodeType();
       XMLCharacterData = require_XMLCharacterData();
-      module.exports = XMLComment = function(superClass) {
+      module.exports = XMLComment = (function(superClass) {
         extend(XMLComment2, superClass);
         function XMLComment2(parent, text) {
           XMLComment2.__super__.constructor.call(this, parent);
@@ -15194,7 +14975,7 @@ var require_XMLComment = __commonJS({
           return this.options.writer.comment(this, this.options.writer.filterOptions(options));
         };
         return XMLComment2;
-      }(XMLCharacterData);
+      })(XMLCharacterData);
     }).call(exports);
   }
 });
@@ -15205,8 +14986,7 @@ var require_XMLDeclaration = __commonJS({
     (function() {
       var NodeType, XMLDeclaration, XMLNode, isObject, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15219,7 +14999,7 @@ var require_XMLDeclaration = __commonJS({
       isObject = require_Utility().isObject;
       XMLNode = require_XMLNode();
       NodeType = require_NodeType();
-      module.exports = XMLDeclaration = function(superClass) {
+      module.exports = XMLDeclaration = (function(superClass) {
         extend(XMLDeclaration2, superClass);
         function XMLDeclaration2(parent, version, encoding, standalone) {
           var ref;
@@ -15243,7 +15023,7 @@ var require_XMLDeclaration = __commonJS({
           return this.options.writer.declaration(this, this.options.writer.filterOptions(options));
         };
         return XMLDeclaration2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15254,8 +15034,7 @@ var require_XMLDTDAttList = __commonJS({
     (function() {
       var NodeType, XMLDTDAttList, XMLNode, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15267,7 +15046,7 @@ var require_XMLDTDAttList = __commonJS({
       }, hasProp = {}.hasOwnProperty;
       XMLNode = require_XMLNode();
       NodeType = require_NodeType();
-      module.exports = XMLDTDAttList = function(superClass) {
+      module.exports = XMLDTDAttList = (function(superClass) {
         extend(XMLDTDAttList2, superClass);
         function XMLDTDAttList2(parent, elementName, attributeName, attributeType, defaultValueType, defaultValue) {
           XMLDTDAttList2.__super__.constructor.call(this, parent);
@@ -15305,7 +15084,7 @@ var require_XMLDTDAttList = __commonJS({
           return this.options.writer.dtdAttList(this, this.options.writer.filterOptions(options));
         };
         return XMLDTDAttList2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15316,8 +15095,7 @@ var require_XMLDTDEntity = __commonJS({
     (function() {
       var NodeType, XMLDTDEntity, XMLNode, isObject, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15330,7 +15108,7 @@ var require_XMLDTDEntity = __commonJS({
       isObject = require_Utility().isObject;
       XMLNode = require_XMLNode();
       NodeType = require_NodeType();
-      module.exports = XMLDTDEntity = function(superClass) {
+      module.exports = XMLDTDEntity = (function(superClass) {
         extend(XMLDTDEntity2, superClass);
         function XMLDTDEntity2(parent, pe, name, value) {
           XMLDTDEntity2.__super__.constructor.call(this, parent);
@@ -15402,7 +15180,7 @@ var require_XMLDTDEntity = __commonJS({
           return this.options.writer.dtdEntity(this, this.options.writer.filterOptions(options));
         };
         return XMLDTDEntity2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15413,8 +15191,7 @@ var require_XMLDTDElement = __commonJS({
     (function() {
       var NodeType, XMLDTDElement, XMLNode, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15426,7 +15203,7 @@ var require_XMLDTDElement = __commonJS({
       }, hasProp = {}.hasOwnProperty;
       XMLNode = require_XMLNode();
       NodeType = require_NodeType();
-      module.exports = XMLDTDElement = function(superClass) {
+      module.exports = XMLDTDElement = (function(superClass) {
         extend(XMLDTDElement2, superClass);
         function XMLDTDElement2(parent, name, value) {
           XMLDTDElement2.__super__.constructor.call(this, parent);
@@ -15447,7 +15224,7 @@ var require_XMLDTDElement = __commonJS({
           return this.options.writer.dtdElement(this, this.options.writer.filterOptions(options));
         };
         return XMLDTDElement2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15458,8 +15235,7 @@ var require_XMLDTDNotation = __commonJS({
     (function() {
       var NodeType, XMLDTDNotation, XMLNode, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15471,7 +15247,7 @@ var require_XMLDTDNotation = __commonJS({
       }, hasProp = {}.hasOwnProperty;
       XMLNode = require_XMLNode();
       NodeType = require_NodeType();
-      module.exports = XMLDTDNotation = function(superClass) {
+      module.exports = XMLDTDNotation = (function(superClass) {
         extend(XMLDTDNotation2, superClass);
         function XMLDTDNotation2(parent, name, value) {
           XMLDTDNotation2.__super__.constructor.call(this, parent);
@@ -15504,7 +15280,7 @@ var require_XMLDTDNotation = __commonJS({
           return this.options.writer.dtdNotation(this, this.options.writer.filterOptions(options));
         };
         return XMLDTDNotation2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15515,8 +15291,7 @@ var require_XMLDocType = __commonJS({
     (function() {
       var NodeType, XMLDTDAttList, XMLDTDElement, XMLDTDEntity, XMLDTDNotation, XMLDocType, XMLNamedNodeMap, XMLNode, isObject, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15534,7 +15309,7 @@ var require_XMLDocType = __commonJS({
       XMLDTDElement = require_XMLDTDElement();
       XMLDTDNotation = require_XMLDTDNotation();
       XMLNamedNodeMap = require_XMLNamedNodeMap();
-      module.exports = XMLDocType = function(superClass) {
+      module.exports = XMLDocType = (function(superClass) {
         extend(XMLDocType2, superClass);
         function XMLDocType2(parent, pubID, sysID) {
           var child, i, len, ref, ref1, ref2;
@@ -15674,7 +15449,7 @@ var require_XMLDocType = __commonJS({
           return true;
         };
         return XMLDocType2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15685,8 +15460,7 @@ var require_XMLRaw = __commonJS({
     (function() {
       var NodeType, XMLNode, XMLRaw, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15698,7 +15472,7 @@ var require_XMLRaw = __commonJS({
       }, hasProp = {}.hasOwnProperty;
       NodeType = require_NodeType();
       XMLNode = require_XMLNode();
-      module.exports = XMLRaw = function(superClass) {
+      module.exports = XMLRaw = (function(superClass) {
         extend(XMLRaw2, superClass);
         function XMLRaw2(parent, text) {
           XMLRaw2.__super__.constructor.call(this, parent);
@@ -15715,7 +15489,7 @@ var require_XMLRaw = __commonJS({
           return this.options.writer.raw(this, this.options.writer.filterOptions(options));
         };
         return XMLRaw2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15726,8 +15500,7 @@ var require_XMLText = __commonJS({
     (function() {
       var NodeType, XMLCharacterData, XMLText, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15739,7 +15512,7 @@ var require_XMLText = __commonJS({
       }, hasProp = {}.hasOwnProperty;
       NodeType = require_NodeType();
       XMLCharacterData = require_XMLCharacterData();
-      module.exports = XMLText = function(superClass) {
+      module.exports = XMLText = (function(superClass) {
         extend(XMLText2, superClass);
         function XMLText2(parent, text) {
           XMLText2.__super__.constructor.call(this, parent);
@@ -15786,7 +15559,7 @@ var require_XMLText = __commonJS({
           throw new Error("This DOM method is not implemented." + this.debugInfo());
         };
         return XMLText2;
-      }(XMLCharacterData);
+      })(XMLCharacterData);
     }).call(exports);
   }
 });
@@ -15797,8 +15570,7 @@ var require_XMLProcessingInstruction = __commonJS({
     (function() {
       var NodeType, XMLCharacterData, XMLProcessingInstruction, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15810,7 +15582,7 @@ var require_XMLProcessingInstruction = __commonJS({
       }, hasProp = {}.hasOwnProperty;
       NodeType = require_NodeType();
       XMLCharacterData = require_XMLCharacterData();
-      module.exports = XMLProcessingInstruction = function(superClass) {
+      module.exports = XMLProcessingInstruction = (function(superClass) {
         extend(XMLProcessingInstruction2, superClass);
         function XMLProcessingInstruction2(parent, target, value) {
           XMLProcessingInstruction2.__super__.constructor.call(this, parent);
@@ -15840,7 +15612,7 @@ var require_XMLProcessingInstruction = __commonJS({
           return true;
         };
         return XMLProcessingInstruction2;
-      }(XMLCharacterData);
+      })(XMLCharacterData);
     }).call(exports);
   }
 });
@@ -15851,8 +15623,7 @@ var require_XMLDummy = __commonJS({
     (function() {
       var NodeType, XMLDummy, XMLNode, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -15864,7 +15635,7 @@ var require_XMLDummy = __commonJS({
       }, hasProp = {}.hasOwnProperty;
       XMLNode = require_XMLNode();
       NodeType = require_NodeType();
-      module.exports = XMLDummy = function(superClass) {
+      module.exports = XMLDummy = (function(superClass) {
         extend(XMLDummy2, superClass);
         function XMLDummy2(parent) {
           XMLDummy2.__super__.constructor.call(this, parent);
@@ -15877,7 +15648,7 @@ var require_XMLDummy = __commonJS({
           return "";
         };
         return XMLDummy2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -15887,7 +15658,7 @@ var require_XMLNodeList = __commonJS({
   "../../node_modules/.pnpm/xmlbuilder@11.0.1/node_modules/xmlbuilder/lib/XMLNodeList.js"(exports, module) {
     (function() {
       var XMLNodeList;
-      module.exports = XMLNodeList = function() {
+      module.exports = XMLNodeList = (function() {
         function XMLNodeList2(nodes) {
           this.nodes = nodes;
         }
@@ -15903,7 +15674,7 @@ var require_XMLNodeList = __commonJS({
           return this.nodes[index] || null;
         };
         return XMLNodeList2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -15943,7 +15714,7 @@ var require_XMLNode = __commonJS({
       XMLNodeList = null;
       XMLNamedNodeMap = null;
       DocumentPosition = null;
-      module.exports = XMLNode = function() {
+      module.exports = XMLNode = (function() {
         function XMLNode2(parent1) {
           this.parent = parent1;
           if (this.parent) {
@@ -16087,8 +15858,7 @@ var require_XMLNode = __commonJS({
             lastChild = this.element(name.apply());
           } else if (isObject(name)) {
             for (key in name) {
-              if (!hasProp.call(name, key))
-                continue;
+              if (!hasProp.call(name, key)) continue;
               val = name[key];
               if (isFunction(val)) {
                 val = val.apply();
@@ -16267,8 +16037,7 @@ var require_XMLNode = __commonJS({
             }
           } else if (isObject(target)) {
             for (insTarget in target) {
-              if (!hasProp.call(target, insTarget))
-                continue;
+              if (!hasProp.call(target, insTarget)) continue;
               insValue = target[insTarget];
               this.instruction(insTarget, insValue);
             }
@@ -16614,7 +16383,7 @@ var require_XMLNode = __commonJS({
           }
         };
         return XMLNode2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -16628,7 +16397,7 @@ var require_XMLStringifier = __commonJS({
           return fn.apply(me, arguments);
         };
       }, hasProp = {}.hasOwnProperty;
-      module.exports = XMLStringifier = function() {
+      module.exports = XMLStringifier = (function() {
         function XMLStringifier2(options) {
           this.assertLegalName = bind(this.assertLegalName, this);
           this.assertLegalChar = bind(this.assertLegalChar, this);
@@ -16640,8 +16409,7 @@ var require_XMLStringifier = __commonJS({
           }
           ref = options.stringify || {};
           for (key in ref) {
-            if (!hasProp.call(ref, key))
-              continue;
+            if (!hasProp.call(ref, key)) continue;
             value = ref[key];
             this[key] = value;
           }
@@ -16830,7 +16598,7 @@ var require_XMLStringifier = __commonJS({
           return str.replace(ampregex, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;").replace(/\t/g, "&#x9;").replace(/\n/g, "&#xA;").replace(/\r/g, "&#xD;");
         };
         return XMLStringifier2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -16870,15 +16638,14 @@ var require_XMLWriterBase = __commonJS({
       XMLDTDEntity = require_XMLDTDEntity();
       XMLDTDNotation = require_XMLDTDNotation();
       WriterState = require_WriterState();
-      module.exports = XMLWriterBase = function() {
+      module.exports = XMLWriterBase = (function() {
         function XMLWriterBase2(options) {
           var key, ref, value;
           options || (options = {});
           this.options = options;
           ref = options.writer || {};
           for (key in ref) {
-            if (!hasProp.call(ref, key))
-              continue;
+            if (!hasProp.call(ref, key)) continue;
             value = ref[key];
             this["_" + key] = this[key];
             this[key] = value;
@@ -17019,8 +16786,7 @@ var require_XMLWriterBase = __commonJS({
           r += this.indent(node, options, level) + "<" + node.name;
           ref = node.attribs;
           for (name in ref) {
-            if (!hasProp.call(ref, name))
-              continue;
+            if (!hasProp.call(ref, name)) continue;
             att = ref[name];
             r += this.attribute(att, options, level);
           }
@@ -17241,7 +17007,7 @@ var require_XMLWriterBase = __commonJS({
         XMLWriterBase2.prototype.closeAttribute = function(att, options, level) {
         };
         return XMLWriterBase2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -17252,8 +17018,7 @@ var require_XMLStringWriter = __commonJS({
     (function() {
       var XMLStringWriter, XMLWriterBase, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -17264,7 +17029,7 @@ var require_XMLStringWriter = __commonJS({
         return child;
       }, hasProp = {}.hasOwnProperty;
       XMLWriterBase = require_XMLWriterBase();
-      module.exports = XMLStringWriter = function(superClass) {
+      module.exports = XMLStringWriter = (function(superClass) {
         extend(XMLStringWriter2, superClass);
         function XMLStringWriter2(options) {
           XMLStringWriter2.__super__.constructor.call(this, options);
@@ -17284,7 +17049,7 @@ var require_XMLStringWriter = __commonJS({
           return r;
         };
         return XMLStringWriter2;
-      }(XMLWriterBase);
+      })(XMLWriterBase);
     }).call(exports);
   }
 });
@@ -17295,8 +17060,7 @@ var require_XMLDocument = __commonJS({
     (function() {
       var NodeType, XMLDOMConfiguration, XMLDOMImplementation, XMLDocument, XMLNode, XMLStringWriter, XMLStringifier, isPlainObject, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -17313,7 +17077,7 @@ var require_XMLDocument = __commonJS({
       NodeType = require_NodeType();
       XMLStringifier = require_XMLStringifier();
       XMLStringWriter = require_XMLStringWriter();
-      module.exports = XMLDocument = function(superClass) {
+      module.exports = XMLDocument = (function(superClass) {
         extend(XMLDocument2, superClass);
         function XMLDocument2(options) {
           XMLDocument2.__super__.constructor.call(this, null);
@@ -17492,7 +17256,7 @@ var require_XMLDocument = __commonJS({
           throw new Error("This DOM method is not implemented." + this.debugInfo());
         };
         return XMLDocument2;
-      }(XMLNode);
+      })(XMLNode);
     }).call(exports);
   }
 });
@@ -17521,7 +17285,7 @@ var require_XMLDocumentCB = __commonJS({
       XMLStringifier = require_XMLStringifier();
       XMLStringWriter = require_XMLStringWriter();
       WriterState = require_WriterState();
-      module.exports = XMLDocumentCB = function() {
+      module.exports = XMLDocumentCB = (function() {
         function XMLDocumentCB2(options, onData, onEnd) {
           var writerOptions;
           this.name = "?xml";
@@ -17562,8 +17326,7 @@ var require_XMLDocumentCB = __commonJS({
               attributes = {};
               ref1 = node.attribs;
               for (attName in ref1) {
-                if (!hasProp.call(ref1, attName))
-                  continue;
+                if (!hasProp.call(ref1, attName)) continue;
                 att = ref1[attName];
                 attributes[attName] = att.value;
               }
@@ -17658,8 +17421,7 @@ var require_XMLDocumentCB = __commonJS({
           }
           if (isObject(name)) {
             for (attName in name) {
-              if (!hasProp.call(name, attName))
-                continue;
+              if (!hasProp.call(name, attName)) continue;
               attValue = name[attName];
               this.attribute(attName, attValue);
             }
@@ -17719,8 +17481,7 @@ var require_XMLDocumentCB = __commonJS({
             }
           } else if (isObject(target)) {
             for (insTarget in target) {
-              if (!hasProp.call(target, insTarget))
-                continue;
+              if (!hasProp.call(target, insTarget)) continue;
               insValue = target[insTarget];
               this.instruction(insTarget, insValue);
             }
@@ -17835,8 +17596,7 @@ var require_XMLDocumentCB = __commonJS({
               chunk = this.writer.indent(node, this.writerOptions, this.currentLevel) + "<" + node.name;
               ref1 = node.attribs;
               for (name in ref1) {
-                if (!hasProp.call(ref1, name))
-                  continue;
+                if (!hasProp.call(ref1, name)) continue;
                 att = ref1[name];
                 chunk += this.writer.attribute(att, this.writerOptions, this.currentLevel);
               }
@@ -17962,7 +17722,7 @@ var require_XMLDocumentCB = __commonJS({
           return this.notation(name, value);
         };
         return XMLDocumentCB2;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -17973,8 +17733,7 @@ var require_XMLStreamWriter = __commonJS({
     (function() {
       var NodeType, WriterState, XMLStreamWriter, XMLWriterBase, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -17987,7 +17746,7 @@ var require_XMLStreamWriter = __commonJS({
       NodeType = require_NodeType();
       XMLWriterBase = require_XMLWriterBase();
       WriterState = require_WriterState();
-      module.exports = XMLStreamWriter = function(superClass) {
+      module.exports = XMLStreamWriter = (function(superClass) {
         extend(XMLStreamWriter2, superClass);
         function XMLStreamWriter2(stream, options) {
           this.stream = stream;
@@ -18066,8 +17825,7 @@ var require_XMLStreamWriter = __commonJS({
           this.stream.write(this.indent(node, options, level) + "<" + node.name);
           ref = node.attribs;
           for (name in ref) {
-            if (!hasProp.call(ref, name))
-              continue;
+            if (!hasProp.call(ref, name)) continue;
             att = ref[name];
             this.attribute(att, options, level);
           }
@@ -18131,7 +17889,7 @@ var require_XMLStreamWriter = __commonJS({
           return this.stream.write(XMLStreamWriter2.__super__.dtdNotation.call(this, node, options, level));
         };
         return XMLStreamWriter2;
-      }(XMLWriterBase);
+      })(XMLWriterBase);
     }).call(exports);
   }
 });
@@ -18207,20 +17965,18 @@ var require_builder3 = __commonJS({
       escapeCDATA = function(entry) {
         return entry.replace("]]>", "]]]]><![CDATA[>");
       };
-      exports.Builder = function() {
+      exports.Builder = (function() {
         function Builder(opts) {
           var key, ref, value;
           this.options = {};
           ref = defaults["0.2"];
           for (key in ref) {
-            if (!hasProp.call(ref, key))
-              continue;
+            if (!hasProp.call(ref, key)) continue;
             value = ref[key];
             this.options[key] = value;
           }
           for (key in opts) {
-            if (!hasProp.call(opts, key))
-              continue;
+            if (!hasProp.call(opts, key)) continue;
             value = opts[key];
             this.options[key] = value;
           }
@@ -18235,7 +17991,7 @@ var require_builder3 = __commonJS({
           } else {
             rootName = this.options.rootName;
           }
-          render = function(_this) {
+          render = /* @__PURE__ */ (function(_this) {
             return function(element, obj) {
               var attr, child, entry, index, key, value;
               if (typeof obj !== "object") {
@@ -18246,8 +18002,7 @@ var require_builder3 = __commonJS({
                 }
               } else if (Array.isArray(obj)) {
                 for (index in obj) {
-                  if (!hasProp.call(obj, index))
-                    continue;
+                  if (!hasProp.call(obj, index)) continue;
                   child = obj[index];
                   for (key in child) {
                     entry = child[key];
@@ -18256,8 +18011,7 @@ var require_builder3 = __commonJS({
                 }
               } else {
                 for (key in obj) {
-                  if (!hasProp.call(obj, key))
-                    continue;
+                  if (!hasProp.call(obj, key)) continue;
                   child = obj[key];
                   if (key === attrkey) {
                     if (typeof child === "object") {
@@ -18274,8 +18028,7 @@ var require_builder3 = __commonJS({
                     }
                   } else if (Array.isArray(child)) {
                     for (index in child) {
-                      if (!hasProp.call(child, index))
-                        continue;
+                      if (!hasProp.call(child, index)) continue;
                       entry = child[index];
                       if (typeof entry === "string") {
                         if (_this.options.cdata && requiresCDATA(entry)) {
@@ -18303,7 +18056,7 @@ var require_builder3 = __commonJS({
               }
               return element;
             };
-          }(this);
+          })(this);
           rootElement = builder.create(rootName, this.options.xmldec, this.options.doctype, {
             headless: this.options.headless,
             allowSurrogateChars: this.options.allowSurrogateChars
@@ -18311,7 +18064,7 @@ var require_builder3 = __commonJS({
           return render(rootElement, rootObj).end(this.options.renderOpts);
         };
         return Builder;
-      }();
+      })();
     }).call(exports);
   }
 });
@@ -18402,9 +18155,7 @@ var require_sax = __commonJS({
       if (!Object.keys) {
         Object.keys = function(o) {
           var a = [];
-          for (var i in o)
-            if (o.hasOwnProperty(i))
-              a.push(i);
+          for (var i in o) if (o.hasOwnProperty(i)) a.push(i);
           return a;
         };
       }
@@ -18934,21 +18685,17 @@ var require_sax = __commonJS({
         parser[event] && parser[event](data);
       }
       function emitNode(parser, nodeType, data) {
-        if (parser.textNode)
-          closeText(parser);
+        if (parser.textNode) closeText(parser);
         emit(parser, nodeType, data);
       }
       function closeText(parser) {
         parser.textNode = textopts(parser.opt, parser.textNode);
-        if (parser.textNode)
-          emit(parser, "ontext", parser.textNode);
+        if (parser.textNode) emit(parser, "ontext", parser.textNode);
         parser.textNode = "";
       }
       function textopts(opt, text) {
-        if (opt.trim)
-          text = text.trim();
-        if (opt.normalize)
-          text = text.replace(/\s+/g, " ");
+        if (opt.trim) text = text.trim();
+        if (opt.normalize) text = text.replace(/\s+/g, " ");
         return text;
       }
       function error(parser, er) {
@@ -18962,8 +18709,7 @@ var require_sax = __commonJS({
         return parser;
       }
       function end(parser) {
-        if (parser.sawRoot && !parser.closedRoot)
-          strictFail(parser, "Unclosed root tag");
+        if (parser.sawRoot && !parser.closedRoot) strictFail(parser, "Unclosed root tag");
         if (parser.state !== S.BEGIN && parser.state !== S.BEGIN_WHITESPACE && parser.state !== S.TEXT) {
           error(parser, "Unexpected end");
         }
@@ -18983,8 +18729,7 @@ var require_sax = __commonJS({
         }
       }
       function newTag(parser) {
-        if (!parser.strict)
-          parser.tagName = parser.tagName[parser.looseCase]();
+        if (!parser.strict) parser.tagName = parser.tagName[parser.looseCase]();
         var parent = parser.tags[parser.tags.length - 1] || parser;
         var tag = parser.tag = { name: parser.tagName, attributes: {} };
         if (parser.opt.xmlns) {
@@ -19161,8 +18906,7 @@ var require_sax = __commonJS({
             });
           }
         }
-        if (t === 0)
-          parser.closedRoot = true;
+        if (t === 0) parser.closedRoot = true;
         parser.tagName = parser.attribValue = parser.attribName = "";
         parser.attribList.length = 0;
         parser.state = S.TEXT;
@@ -19826,8 +19570,7 @@ var require_parser2 = __commonJS({
         };
       }, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -19863,7 +19606,7 @@ var require_parser2 = __commonJS({
         descriptor.configurable = true;
         return Object.defineProperty(obj, key, descriptor);
       };
-      exports.Parser = function(superClass) {
+      exports.Parser = (function(superClass) {
         extend(Parser, superClass);
         function Parser(opts) {
           this.parseStringPromise = bind(this.parseStringPromise, this);
@@ -19878,14 +19621,12 @@ var require_parser2 = __commonJS({
           this.options = {};
           ref = defaults["0.2"];
           for (key in ref) {
-            if (!hasProp.call(ref, key))
-              continue;
+            if (!hasProp.call(ref, key)) continue;
             value = ref[key];
             this.options[key] = value;
           }
           for (key in opts) {
-            if (!hasProp.call(opts, key))
-              continue;
+            if (!hasProp.call(opts, key)) continue;
             value = opts[key];
             this.options[key] = value;
           }
@@ -19945,7 +19686,7 @@ var require_parser2 = __commonJS({
             xmlns: this.options.xmlns
           });
           this.saxParser.errThrown = false;
-          this.saxParser.onerror = function(_this) {
+          this.saxParser.onerror = /* @__PURE__ */ (function(_this) {
             return function(error) {
               _this.saxParser.resume();
               if (!_this.saxParser.errThrown) {
@@ -19953,22 +19694,22 @@ var require_parser2 = __commonJS({
                 return _this.emit("error", error);
               }
             };
-          }(this);
-          this.saxParser.onend = function(_this) {
+          })(this);
+          this.saxParser.onend = /* @__PURE__ */ (function(_this) {
             return function() {
               if (!_this.saxParser.ended) {
                 _this.saxParser.ended = true;
                 return _this.emit("end", _this.resultObject);
               }
             };
-          }(this);
+          })(this);
           this.saxParser.ended = false;
           this.EXPLICIT_CHARKEY = this.options.explicitCharkey;
           this.resultObject = null;
           stack = [];
           attrkey = this.options.attrkey;
           charkey = this.options.charkey;
-          this.saxParser.onopentag = function(_this) {
+          this.saxParser.onopentag = /* @__PURE__ */ (function(_this) {
             return function(node) {
               var key, newValue, obj, processedKey, ref;
               obj = {};
@@ -19976,8 +19717,7 @@ var require_parser2 = __commonJS({
               if (!_this.options.ignoreAttrs) {
                 ref = node.attributes;
                 for (key in ref) {
-                  if (!hasProp.call(ref, key))
-                    continue;
+                  if (!hasProp.call(ref, key)) continue;
                   if (!(attrkey in obj) && !_this.options.mergeAttrs) {
                     obj[attrkey] = {};
                   }
@@ -19999,8 +19739,8 @@ var require_parser2 = __commonJS({
               }
               return stack.push(obj);
             };
-          }(this);
-          this.saxParser.onclosetag = function(_this) {
+          })(this);
+          this.saxParser.onclosetag = /* @__PURE__ */ (function(_this) {
             return function() {
               var cdata, emptyStr, key, node, nodeName, obj, objClone, old, s, xpath;
               obj = stack.pop();
@@ -20036,7 +19776,7 @@ var require_parser2 = __commonJS({
                 }
               }
               if (_this.options.validator != null) {
-                xpath = "/" + function() {
+                xpath = "/" + (function() {
                   var i, len, results;
                   results = [];
                   for (i = 0, len = stack.length; i < len; i++) {
@@ -20044,7 +19784,7 @@ var require_parser2 = __commonJS({
                     results.push(node["#name"]);
                   }
                   return results;
-                }().concat(nodeName).join("/");
+                })().concat(nodeName).join("/");
                 (function() {
                   var err;
                   try {
@@ -20074,8 +19814,7 @@ var require_parser2 = __commonJS({
                   s[_this.options.childkey] = s[_this.options.childkey] || [];
                   objClone = {};
                   for (key in obj) {
-                    if (!hasProp.call(obj, key))
-                      continue;
+                    if (!hasProp.call(obj, key)) continue;
                     defineProperty(objClone, key, obj[key]);
                   }
                   s[_this.options.childkey].push(objClone);
@@ -20098,8 +19837,8 @@ var require_parser2 = __commonJS({
                 return _this.emit("end", _this.resultObject);
               }
             };
-          }(this);
-          ontext = function(_this) {
+          })(this);
+          ontext = /* @__PURE__ */ (function(_this) {
             return function(text) {
               var charChild, s;
               s = stack[stack.length - 1];
@@ -20119,9 +19858,9 @@ var require_parser2 = __commonJS({
                 return s;
               }
             };
-          }(this);
+          })(this);
           this.saxParser.ontext = ontext;
-          return this.saxParser.oncdata = function(_this) {
+          return this.saxParser.oncdata = /* @__PURE__ */ (function(_this) {
             return function(text) {
               var s;
               s = ontext(text);
@@ -20129,7 +19868,7 @@ var require_parser2 = __commonJS({
                 return s.cdata = true;
               }
             };
-          }(this);
+          })(this);
         };
         Parser.prototype.parseString = function(str, cb) {
           var err;
@@ -20167,7 +19906,7 @@ var require_parser2 = __commonJS({
           }
         };
         Parser.prototype.parseStringPromise = function(str) {
-          return new Promise(function(_this) {
+          return new Promise(/* @__PURE__ */ (function(_this) {
             return function(resolve, reject) {
               return _this.parseString(str, function(err, value) {
                 if (err) {
@@ -20177,10 +19916,10 @@ var require_parser2 = __commonJS({
                 }
               });
             };
-          }(this));
+          })(this));
         };
         return Parser;
-      }(events);
+      })(events);
       exports.parseString = function(str, a, b) {
         var cb, options, parser;
         if (b != null) {
@@ -20218,8 +19957,7 @@ var require_xml2js = __commonJS({
       "use strict";
       var builder, defaults, parser, processors, extend = function(child, parent) {
         for (var key in parent) {
-          if (hasProp.call(parent, key))
-            child[key] = parent[key];
+          if (hasProp.call(parent, key)) child[key] = parent[key];
         }
         function ctor() {
           this.constructor = child;
@@ -20235,13 +19973,13 @@ var require_xml2js = __commonJS({
       processors = require_processors();
       exports.defaults = defaults.defaults;
       exports.processors = processors;
-      exports.ValidationError = function(superClass) {
+      exports.ValidationError = (function(superClass) {
         extend(ValidationError, superClass);
         function ValidationError(message) {
           this.message = message;
         }
         return ValidationError;
-      }(Error);
+      })(Error);
       exports.Builder = builder.Builder;
       exports.Parser = parser.Parser;
       exports.parseString = parser.parseString;
@@ -20318,14 +20056,12 @@ var require_node_parser = __commonJS({
     }
     function parseStructure(xml, shape) {
       var data = {};
-      if (xml === null)
-        return data;
+      if (xml === null) return data;
       util.each(shape.members, function(memberName, memberShape) {
         var xmlName = memberShape.name;
         if (Object.prototype.hasOwnProperty.call(xml, xmlName) && Array.isArray(xml[xmlName])) {
           var xmlChild = xml[xmlName];
-          if (!memberShape.flattened)
-            xmlChild = xmlChild[0];
+          if (!memberShape.flattened) xmlChild = xmlChild[0];
           data[memberName] = parseXml(xmlChild, memberShape);
         } else if (memberShape.isXmlAttribute && xml.$ && Object.prototype.hasOwnProperty.call(xml.$, xmlName)) {
           data[memberName] = parseScalar(xml.$[xmlName], memberShape);
@@ -20337,8 +20073,7 @@ var require_node_parser = __commonJS({
     }
     function parseMap(xml, shape) {
       var data = {};
-      if (xml === null)
-        return data;
+      if (xml === null) return data;
       var xmlKey = shape.key.name || "key";
       var xmlValue = shape.value.name || "value";
       var iterable = shape.flattened ? xml : xml.entry;
@@ -20367,8 +20102,7 @@ var require_node_parser = __commonJS({
       if (text && text.$ && text.$.encoding === "base64") {
         shape = new Shape.create({ type: text.$.encoding });
       }
-      if (text && text._)
-        text = text._;
+      if (text && text._) text = text._;
       if (typeof shape.toType === "function") {
         return shape.toType(text);
       } else {
@@ -20376,10 +20110,8 @@ var require_node_parser = __commonJS({
       }
     }
     function parseUnknown(xml) {
-      if (xml === void 0 || xml === null)
-        return "";
-      if (typeof xml === "string")
-        return xml;
+      if (xml === void 0 || xml === null) return "";
+      if (typeof xml === "string") return xml;
       if (Array.isArray(xml)) {
         var arr = [];
         for (i = 0; i < xml.length; i++) {
@@ -20394,8 +20126,7 @@ var require_node_parser = __commonJS({
       var data = {};
       for (i = 0; i < keys.length; i++) {
         var key = keys[i], value = xml[key];
-        if (key === "$")
-          continue;
+        if (key === "$") continue;
         if (value.length > 1) {
           data[key] = parseList(value, { member: {} });
         } else {
@@ -20422,8 +20153,7 @@ var require_node = __commonJS({
         var self = this;
         var endpoint = httpRequest.endpoint;
         var pathPrefix = "";
-        if (!httpOptions)
-          httpOptions = {};
+        if (!httpOptions) httpOptions = {};
         if (httpOptions.proxy) {
           pathPrefix = endpoint.protocol + "//" + endpoint.hostname;
           if (endpoint.port !== 80 && endpoint.port !== 443) {
@@ -20449,8 +20179,7 @@ var require_node = __commonJS({
         delete options.proxy;
         delete options.timeout;
         var stream = http.request(options, function(httpResp) {
-          if (stream.didCallback)
-            return;
+          if (stream.didCallback) return;
           callback(httpResp);
           httpResp.emit(
             "headers",
@@ -20466,8 +20195,7 @@ var require_node = __commonJS({
           stream.on("socket", function(socket) {
             if (socket.connecting) {
               connectTimeoutId = setTimeout(function connectTimeout() {
-                if (stream.didCallback)
-                  return;
+                if (stream.didCallback) return;
                 stream.didCallback = true;
                 stream.abort();
                 errCallback(AWS.util.error(
@@ -20483,8 +20211,7 @@ var require_node = __commonJS({
           });
         }
         stream.setTimeout(httpOptions.timeout || 0, function() {
-          if (stream.didCallback)
-            return;
+          if (stream.didCallback) return;
           stream.didCallback = true;
           var msg = "Connection timed out after " + httpOptions.timeout + "ms";
           errCallback(AWS.util.error(new Error(msg), { code: "TimeoutError" }));
@@ -20495,8 +20222,7 @@ var require_node = __commonJS({
             clearTimeout(connectTimeoutId);
             connectTimeoutId = null;
           }
-          if (stream.didCallback)
-            return;
+          if (stream.didCallback) return;
           stream.didCallback = true;
           if ("ECONNRESET" === err.code || "EPIPE" === err.code || "ETIMEDOUT" === err.code) {
             errCallback(AWS.util.error(err, { code: "TimeoutError" }));
@@ -20840,8 +20566,7 @@ var require_get_metadata_service_endpoint = __commonJS({
     var ENDPOINT_MODE_CONFIG_OPTIONS = require_get_endpoint_mode_config_options()();
     var getMetadataServiceEndpoint = function() {
       var endpoint = AWS.util.loadConfig(ENDPOINT_CONFIG_OPTIONS);
-      if (endpoint !== void 0)
-        return endpoint;
+      if (endpoint !== void 0) return endpoint;
       var endpointMode = AWS.util.loadConfig(ENDPOINT_MODE_CONFIG_OPTIONS);
       switch (endpointMode) {
         case EndpointMode.IPv4:
@@ -21114,8 +20839,7 @@ var require_ec2_metadata_credentials = __commonJS({
           { maxRetries: this.defaultMaxRetries },
           options
         );
-        if (!options.httpOptions)
-          options.httpOptions = {};
+        if (!options.httpOptions) options.httpOptions = {};
         options.httpOptions = AWS.util.merge(
           {
             timeout: this.defaultTimeout,
@@ -21237,8 +20961,7 @@ var require_remote_credentials = __commonJS({
       constructor: function RemoteCredentials(options) {
         AWS.Credentials.call(this);
         options = options ? AWS.util.copy(options) : {};
-        if (!options.httpOptions)
-          options.httpOptions = {};
+        if (!options.httpOptions) options.httpOptions = {};
         options.httpOptions = AWS.util.merge(
           this.httpOptions,
           options.httpOptions
@@ -21443,8 +21166,7 @@ var require_environment_credentials = __commonJS({
        * @see get
        */
       refresh: function refresh(callback) {
-        if (!callback)
-          callback = AWS.util.fn.callback;
+        if (!callback) callback = AWS.util.fn.callback;
         if (!process || !process.env) {
           callback(AWS.util.error(
             new Error("No process info or environment variables available"),
@@ -21456,8 +21178,7 @@ var require_environment_credentials = __commonJS({
         var values = [];
         for (var i = 0; i < keys.length; i++) {
           var prefix = "";
-          if (this.envPrefix)
-            prefix = this.envPrefix + "_";
+          if (this.envPrefix) prefix = this.envPrefix + "_";
           values[i] = process.env[prefix + keys[i]];
           if (!values[i] && keys[i] !== "SESSION_TOKEN") {
             callback(AWS.util.error(
@@ -21504,8 +21225,7 @@ var require_file_system_credentials = __commonJS({
        * @see get
        */
       refresh: function refresh(callback) {
-        if (!callback)
-          callback = AWS.util.fn.callback;
+        if (!callback) callback = AWS.util.fn.callback;
         try {
           var creds = JSON.parse(AWS.util.readFileSync(this.filename));
           AWS.Credentials.call(this, creds);
@@ -21970,10 +21690,8 @@ var require_token = __commonJS({
         var self = this;
         if (this.needsRefresh()) {
           this.refresh(function(err) {
-            if (!err)
-              self.expired = false;
-            if (callback)
-              callback(err);
+            if (!err) self.expired = false;
+            if (callback) callback(err);
           });
         } else if (callback) {
           callback();
@@ -22475,8 +22193,7 @@ var require_node_loader = __commonJS({
           try {
             configFile = iniLoader.loadFrom(fileInfo);
           } catch (err) {
-            if (fileInfo.isConfig)
-              throw err;
+            if (fileInfo.isConfig) throw err;
           }
           var profile = configFile[env.AWS_PROFILE || AWS.util.defaultProfile];
           region = profile && profile.region;
@@ -22519,8 +22236,7 @@ var require_node_loader = __commonJS({
             return new AWS.SharedIniFileCredentials({ disableAssumeRole: true });
           }
         ]).resolve(function(err, creds) {
-          if (!err)
-            credentials = creds;
+          if (!err) credentials = creds;
         });
         return credentials;
       },
@@ -73905,8 +73621,7 @@ var require_cloudsearchdomain = __commonJS({
        * @api private
        */
       validateCredentials: function(req, done) {
-        if (!req.service.api.signatureVersion)
-          return done();
+        if (!req.service.api.signatureVersion) return done();
         req.service.config.getCredentials(function(err) {
           if (err) {
             req.removeListener("sign", AWS.EventListeners.Core.SIGN);
@@ -115300,10 +115015,8 @@ var require_types = __commonJS({
       }
       for (var i = 0; i < types.length; i++) {
         if (data !== void 0 && data.constructor) {
-          if (util.isType(data, types[i]))
-            return true;
-          if (util.typeName(data.constructor) === types[i])
-            return true;
+          if (util.isType(data, types[i])) return true;
+          if (util.typeName(data.constructor) === types[i]) return true;
         }
       }
       return false;
@@ -115695,8 +115408,7 @@ var require_translator = __commonJS({
     };
     Translator.prototype.translate = function(value, shape) {
       var self = this;
-      if (!shape || value === void 0)
-        return void 0;
+      if (!shape || value === void 0) return void 0;
       if (shape.shape === self.attrValue) {
         return convert[self.mode](value, {
           convertEmptyValues: self.convertEmptyValues,
@@ -115716,44 +115428,36 @@ var require_translator = __commonJS({
     };
     Translator.prototype.translateStructure = function(structure, shape) {
       var self = this;
-      if (structure == null)
-        return void 0;
+      if (structure == null) return void 0;
       var struct = {};
       util.each(structure, function(name, value) {
         var memberShape = shape.members[name];
         if (memberShape) {
           var result = self.translate(value, memberShape);
-          if (result !== void 0)
-            struct[name] = result;
+          if (result !== void 0) struct[name] = result;
         }
       });
       return struct;
     };
     Translator.prototype.translateList = function(list, shape) {
       var self = this;
-      if (list == null)
-        return void 0;
+      if (list == null) return void 0;
       var out = [];
       util.arrayEach(list, function(value) {
         var result = self.translate(value, shape.member);
-        if (result === void 0)
-          out.push(null);
-        else
-          out.push(result);
+        if (result === void 0) out.push(null);
+        else out.push(result);
       });
       return out;
     };
     Translator.prototype.translateMap = function(map, shape) {
       var self = this;
-      if (map == null)
-        return void 0;
+      if (map == null) return void 0;
       var out = {};
       util.each(map, function(key, value) {
         var result = self.translate(value, shape.value);
-        if (result === void 0)
-          out[key] = null;
-        else
-          out[key] = result;
+        if (result === void 0) out[key] = null;
+        else out[key] = result;
       });
       return out;
     };
@@ -116266,10 +115970,8 @@ var require_document_client = __commonJS({
             resp.error = e;
           }
           if (!resp.hasNextPage()) {
-            if (cb)
-              cb(resp.error, null);
-            else if (resp.error)
-              throw resp.error;
+            if (cb) cb(resp.error, null);
+            else if (resp.error) throw resp.error;
             return null;
           }
           var params = AWS.util.copy(req.rawParams);
@@ -116277,8 +115979,7 @@ var require_document_client = __commonJS({
             return cb ? cb(null, null) : null;
           } else {
             var inputTokens = config.inputToken;
-            if (typeof inputTokens === "string")
-              inputTokens = [inputTokens];
+            if (typeof inputTokens === "string") inputTokens = [inputTokens];
             for (var i = 0; i < inputTokens.length; i++) {
               params[inputTokens[i]] = resp.nextPageTokens[i];
             }
@@ -116327,8 +116028,7 @@ var require_dynamodb = __commonJS({
        */
       crc32IsValid: function crc32IsValid(resp) {
         var crc = resp.httpResponse.headers["x-amz-crc32"];
-        if (!crc)
-          return true;
+        if (!crc) return true;
         return parseInt(crc, 10) === AWS.util.crypto.crc32(resp.httpResponse.body);
       },
       /**
@@ -120884,8 +120584,7 @@ var require_ec2 = __commonJS({
         var newReq = svc[req.operation](req.params);
         newReq._subRequest = true;
         newReq.presign(function(err, url) {
-          if (err)
-            done(err);
+          if (err) done(err);
           else {
             req.params.PresignedUrl = url;
             done();
@@ -187613,8 +187312,7 @@ var require_glacier = __commonJS({
        * @api private
        */
       validateAccountId: function validateAccountId(request) {
-        if (request.params.accountId !== void 0)
-          return;
+        if (request.params.accountId !== void 0) return;
         request.params = AWS.util.copy(request.params);
         request.params.accountId = "-";
       },
@@ -187629,8 +187327,7 @@ var require_glacier = __commonJS({
        * @api private
        */
       addTreeHashHeaders: function addTreeHashHeaders(request) {
-        if (request.params.body === void 0)
-          return;
+        if (request.params.body === void 0) return;
         var hashes = request.service.computeChecksums(request.params.body);
         request.httpRequest.headers["X-Amz-Content-Sha256"] = hashes.linearHash;
         if (!request.httpRequest.headers["x-amz-sha256-tree-hash"]) {
@@ -187659,8 +187356,7 @@ var require_glacier = __commonJS({
        * @see completeMultipartUpload
        */
       computeChecksums: function computeChecksums(data) {
-        if (!AWS.util.Buffer.isBuffer(data))
-          data = AWS.util.buffer.toBuffer(data);
+        if (!AWS.util.Buffer.isBuffer(data)) data = AWS.util.buffer.toBuffer(data);
         var mb = 1024 * 1024;
         var hashes = [];
         var hash = AWS.util.crypto.createHash("sha256");
@@ -238993,8 +238689,7 @@ var require_rdsutil = __commonJS({
           httpRequest.body = AWS.util.queryParamsToString(httpRequest.params);
         });
         newReq.presign(function(err, url) {
-          if (err)
-            done(err);
+          if (err) done(err);
           else {
             req.params.PreSignedUrl = url;
             done();
@@ -270434,8 +270129,7 @@ var require_s3util = __commonJS({
       isArnInParam: function isArnInParam(req, paramName) {
         var inputShape = (req.service.api.operations[req.operation] || {}).input || {};
         var inputMembers = inputShape.members || {};
-        if (!req.params[paramName] || !inputMembers[paramName])
-          return false;
+        if (!req.params[paramName] || !inputMembers[paramName]) return false;
         return AWS.util.ARN.validate(req.params[paramName]);
       },
       /**
@@ -270733,12 +270427,9 @@ var require_managed_upload = __commonJS({
       configure: function configure(options) {
         options = options || {};
         this.partSize = this.minPartSize;
-        if (options.queueSize)
-          this.queueSize = options.queueSize;
-        if (options.partSize)
-          this.partSize = options.partSize;
-        if (options.leavePartsOnError)
-          this.leavePartsOnError = true;
+        if (options.queueSize) this.queueSize = options.queueSize;
+        if (options.partSize) this.partSize = options.partSize;
+        if (options.leavePartsOnError) this.leavePartsOnError = true;
         if (options.tags) {
           if (!Array.isArray(options.tags)) {
             throw new Error("Tags must be specified as an array; " + typeof options.tags + " provided.");
@@ -270797,8 +270488,7 @@ var require_managed_upload = __commonJS({
         var self = this;
         self.failed = false;
         self.callback = callback || function(err) {
-          if (err)
-            throw err;
+          if (err) throw err;
         };
         var runFill = true;
         if (self.sliceFn) {
@@ -270823,8 +270513,7 @@ var require_managed_upload = __commonJS({
             });
           }
         }
-        if (runFill)
-          self.fillQueue.call(self);
+        if (runFill) self.fillQueue.call(self);
       },
       /**
        * @!method  promise()
@@ -270929,8 +270618,7 @@ var require_managed_upload = __commonJS({
         }
         if (self.totalBytes) {
           var newPartSize = Math.ceil(self.totalBytes / self.maxTotalParts);
-          if (newPartSize > self.partSize)
-            self.partSize = newPartSize;
+          if (newPartSize > self.partSize) self.partSize = newPartSize;
         } else {
           self.totalBytes = void 0;
         }
@@ -271023,8 +270711,7 @@ var require_managed_upload = __commonJS({
        */
       fillStream: function fillStream() {
         var self = this;
-        if (self.activeParts >= self.queueSize)
-          return;
+        if (self.activeParts >= self.queueSize) return;
         var buf = self.body.read(self.partSize - self.partBufferLength) || self.body.read();
         if (buf) {
           self.partBuffers.push(buf);
@@ -271061,8 +270748,7 @@ var require_managed_upload = __commonJS({
        */
       nextChunk: function nextChunk(chunk) {
         var self = this;
-        if (self.failed)
-          return null;
+        if (self.failed) return null;
         var partNumber = ++self.totalPartNumbers;
         if (self.isDoneChunking && partNumber === 1) {
           var params = { Body: chunk };
@@ -271145,10 +270831,8 @@ var require_managed_upload = __commonJS({
               retryable: false
             });
           }
-          if (err)
-            return self.cleanup(err);
-          if (self.completeInfo[partNumber] && self.completeInfo[partNumber].ETag !== null)
-            return null;
+          if (err) return self.cleanup(err);
+          if (self.completeInfo[partNumber] && self.completeInfo[partNumber].ETag !== null) return null;
           partInfo.ETag = data.ETag;
           self.doneParts++;
           if (self.isDoneChunking && self.doneParts === self.totalPartNumbers) {
@@ -271172,8 +270856,7 @@ var require_managed_upload = __commonJS({
        */
       cleanup: function cleanup(err) {
         var self = this;
-        if (self.failed)
-          return;
+        if (self.failed) return;
         if (typeof self.body.removeAllListeners === "function" && typeof self.body.resume === "function") {
           self.body.removeAllListeners("readable");
           self.body.removeAllListeners("end");
@@ -271241,8 +270924,7 @@ var require_managed_upload = __commonJS({
         var upload = this.request._managedUpload;
         var httpReq = this.request.httpRequest;
         var endpoint = httpReq.endpoint;
-        if (err)
-          return upload.callback(err);
+        if (err) return upload.callback(err);
         data.Location = [endpoint.protocol, "//", endpoint.host, httpReq.path].join("");
         data.key = this.request.params.Key;
         data.Key = this.request.params.Key;
@@ -271350,8 +271032,7 @@ var require_s32 = __commonJS({
       validateService: function validateService() {
         var msg;
         var messages = [];
-        if (!this.config.region)
-          this.config.region = "us-east-1";
+        if (!this.config.region) this.config.region = "us-east-1";
         if (!this.config.endpoint && this.config.s3BucketEndpoint) {
           messages.push("An endpoint must be provided when configuring `s3BucketEndpoint` to true.");
         }
@@ -271720,10 +271401,8 @@ var require_s32 = __commonJS({
        * @api private
        */
       pathStyleBucketName: function pathStyleBucketName(bucketName) {
-        if (this.config.s3ForcePathStyle)
-          return true;
-        if (this.config.s3BucketEndpoint)
-          return false;
+        if (this.config.s3ForcePathStyle) return true;
+        if (this.config.s3BucketEndpoint) return false;
         if (s3util.dnsCompatibleBucketName(bucketName)) {
           return this.config.sslEnabled && bucketName.match(/\./) ? true : false;
         } else {
@@ -271961,8 +271640,7 @@ var require_s32 = __commonJS({
         }
         var reqOperation = AWS.util.isNode() ? "headBucket" : "listObjects";
         var reqParams = { Bucket: bucket };
-        if (reqOperation === "listObjects")
-          reqParams.MaxKeys = 0;
+        if (reqOperation === "listObjects") reqParams.MaxKeys = 0;
         var regionReq = req.service[reqOperation](reqParams);
         regionReq._requestRegionForBucket = bucket;
         regionReq.send(function() {
@@ -272451,8 +272129,7 @@ var require_s32 = __commonJS({
         options = options || {};
         options = AWS.util.merge(options || {}, { service: this, params });
         var uploader = new AWS.S3.ManagedUpload(options);
-        if (typeof callback === "function")
-          uploader.send(callback);
+        if (typeof callback === "function") uploader.send(callback);
         return uploader;
       },
       /**
@@ -280933,8 +280610,7 @@ var require_s3control = __commonJS({
        */
       validateAccountId: function(request) {
         var params = request.params;
-        if (!Object.prototype.hasOwnProperty.call(params, "AccountId"))
-          return;
+        if (!Object.prototype.hasOwnProperty.call(params, "AccountId")) return;
         var accountId = params.AccountId;
         if (typeof accountId !== "string") {
           throw AWS.util.error(
@@ -297046,8 +296722,7 @@ var require_sqs = __commonJS({
        * @api private
        */
       verifySendMessageChecksum: function verifySendMessageChecksum(response) {
-        if (!response.data)
-          return;
+        if (!response.data) return;
         var md5 = response.data.MD5OfMessageBody;
         var body = this.params.MessageBody;
         var calculatedMd5 = this.service.calculateChecksum(body);
@@ -297064,8 +296739,7 @@ var require_sqs = __commonJS({
        * @api private
        */
       verifySendMessageBatchChecksum: function verifySendMessageBatchChecksum(response) {
-        if (!response.data)
-          return;
+        if (!response.data) return;
         var service = this.service;
         var entries = {};
         var errors = [];
@@ -297095,8 +296769,7 @@ var require_sqs = __commonJS({
        * @api private
        */
       verifyReceiveMessageChecksum: function verifyReceiveMessageChecksum(response) {
-        if (!response.data)
-          return;
+        if (!response.data) return;
         var service = this.service;
         var messageIds = [];
         AWS.util.arrayEach(response.data.Messages, function(message) {
@@ -297145,8 +296818,7 @@ var require_sqs = __commonJS({
         if (url) {
           request.httpRequest.endpoint = new AWS.Endpoint(url);
           var matches = request.httpRequest.endpoint.host.match(/^sqs\.(.+?)\./);
-          if (matches)
-            request.httpRequest.region = matches[1];
+          if (matches) request.httpRequest.region = matches[1];
         }
       }
     });
@@ -879276,18 +878948,14 @@ async function commitRoute53Records(route53, records, hostedZoneId, action = "UP
   }).promise();
 }
 function shouldUpdate(oldParams, newParams, physicalResourceId) {
-  if (!oldParams)
-    return true;
-  if (oldParams.DomainName !== newParams.DomainName)
-    return true;
+  if (!oldParams) return true;
+  if (oldParams.DomainName !== newParams.DomainName) return true;
   if (oldParams.SubjectAlternativeNames !== newParams.SubjectAlternativeNames)
     return true;
   if (oldParams.CertificateTransparencyLoggingPreference !== newParams.CertificateTransparencyLoggingPreference)
     return true;
-  if (oldParams.HostedZoneId !== newParams.HostedZoneId)
-    return true;
-  if (oldParams.Region !== newParams.Region)
-    return true;
+  if (oldParams.HostedZoneId !== newParams.HostedZoneId) return true;
+  if (oldParams.Region !== newParams.Region) return true;
   if (!physicalResourceId || !physicalResourceId.startsWith("arn:"))
     return true;
   return false;

@@ -36,8 +36,7 @@ function fetch(req) {
       }
     );
     request2.on("error", reject);
-    if (req.body)
-      request2.write(req.body);
+    if (req.body) request2.write(req.body);
     request2.end();
   });
 }
@@ -86,8 +85,7 @@ async function error(ex) {
 }
 process.on("unhandledRejection", error);
 while (true) {
-  if (timeout)
-    clearTimeout(timeout);
+  if (timeout) clearTimeout(timeout);
   timeout = setTimeout(() => {
     process.exit(0);
   }, 1e3 * 60 * 15);
@@ -143,7 +141,7 @@ while (true) {
   } catch {
     continue;
   }
-  global[Symbol.for("aws.lambda.runtime.requestId")] = context.awsRequestId;
+  global[/* @__PURE__ */ Symbol.for("aws.lambda.runtime.requestId")] = context.awsRequestId;
   try {
     response = await fn(request, context);
   } catch (ex) {

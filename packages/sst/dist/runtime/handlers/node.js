@@ -208,7 +208,7 @@ export const useNodeHandler = () => {
                     .forEach(({ path }) => {
                     warnings.push(`You are importing from "${path}" in "${inputPath}". Did you mean to import from "sst/node"?`);
                 }));
-                if (input.mode === "deploy" && installPackages) {
+                if (input.mode === "deploy" && installPackages.length > 0) {
                     const src = await findAbove(parsed.dir, "package.json");
                     if (!src) {
                         return {
@@ -221,46 +221,14 @@ export const useNodeHandler = () => {
                     const json = JSON.parse(await fs
                         .readFile(path.join(src, "package.json"))
                         .then((x) => x.toString()));
-                    await fs.writeFile(path.join(input.out, "package.json"), JSON.stringify({
-                        dependencies: Object.fromEntries(installPackages.map((x) => [x, json.dependencies?.[x] || "*"])),
-                    }));
-                    const cmd = [
-                        "npm install",
-                        "--omit=dev",
-                        "--omit=optional",
-                        "--force",
-                        "--platform=linux",
-                        input.props.architecture === "arm_64"
-                            ? "--arch=arm64"
-                            : "--arch=x64",
-                        // support npm versions 10 and above
-                        "--os=linux",
-                        input.props.architecture === "arm_64" ? "--cpu=arm64" : "--cpu=x64",
-                    ];
-                    if (installPackages.includes("sharp")) {
-                        /**
-                         * TODO: This is a workaround for issues that sharp v0.33.0 has
-                         * with cross platform builds. This can be removed once sharp
-                         * releases a new version with the fix.
-                         */
-                        cmd.push("--force sharp@0.32.6");
-                        /**
-                         * Once the above issue is resolved, the code below can be used.
-                         */
-                        // cmd.push(
-                        //   ...input.props.architecture === "arm_64"
-                        //     ? ["--arch=arm64", "--force @img/sharp-linux-arm64"]
-                        //     : ["--arch=x64", "--force @img/sharp-linux-x64"],
-                        // );
-                    }
-                    await new Promise((resolve, reject) => {
-                        exec(cmd.join(" "), { cwd: input.out }, (error) => {
-                            if (error) {
-                                reject(error);
-                            }
-                            resolve();
-                        });
+                    const dependencies = Object.fromEntries(installPackages.map((pkg) => [pkg, json.dependencies?.[pkg] || "*"]));
+                    await fs.writeFile(path.join(input.out, "package.json"), JSON.stringify({ dependencies }));
+                    const cacheDir = await installSharedNodeModules({
+                        dependencies,
+                        architecture: input.props.architecture,
+                        forceSharp: installPackages.includes("sharp"),
                     });
+                    await fs.cp(path.join(cacheDir, "node_modules"), path.join(input.out, "node_modules"), { recursive: true, dereference: true });
                 }
                 // Cache esbuild result and context for rebuild
                 if (input.mode === "start") {
@@ -298,6 +266,71 @@ export const useNodeHandler = () => {
         },
     };
 };
+const sharedInstalls = new Map();
+export function installSharedNodeModules(request) {
+    const key = sharedInstallKey(request);
+    const existing = sharedInstalls.get(key);
+    if (existing) {
+        return existing;
+    }
+    const pending = createSharedInstall(request).catch((error) => {
+        if (sharedInstalls.get(key) === pending) {
+            sharedInstalls.delete(key);
+        }
+        throw error;
+    });
+    sharedInstalls.set(key, pending);
+    return pending;
+}
+function sharedInstallKey(request) {
+    const dependencies = Object.fromEntries(Object.entries(request.dependencies).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0));
+    return JSON.stringify({
+        dependencies,
+        architecture: request.architecture === "arm_64" ? "arm_64" : "x86_64",
+        forceSharp: request.forceSharp,
+    });
+}
+async function createSharedInstall(request) {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "sst-install-"));
+    try {
+        Logger.debug("Installing node_modules once", Object.keys(request.dependencies).join(", "));
+        await fs.writeFile(path.join(directory, "package.json"), JSON.stringify({ dependencies: request.dependencies }));
+        const architecture = request.architecture === "arm_64" ? "arm64" : "x64";
+        const cmd = [
+            "npm install",
+            "--omit=dev",
+            "--omit=optional",
+            "--force",
+            "--platform=linux",
+            `--arch=${architecture}`,
+            // support npm versions 10 and above
+            "--os=linux",
+            `--cpu=${architecture}`,
+        ];
+        if (request.forceSharp) {
+            /**
+             * TODO: This is a workaround for issues that sharp v0.33.0 has
+             * with cross platform builds. This can be removed once sharp
+             * releases a new version with the fix.
+             */
+            cmd.push("--force sharp@0.32.6");
+        }
+        await new Promise((resolve, reject) => {
+            exec(cmd.join(" "), { cwd: directory }, (error) => {
+                if (error) {
+                    reject(error);
+                    return;
+                }
+                resolve();
+            });
+        });
+        return directory;
+    }
+    catch (error) {
+        await fs.rm(directory, { recursive: true, force: true });
+        throw error;
+    }
+}
 function logMemoryUsage(functionID, handler) {
     const printInMB = (bytes) => `${Math.round(bytes / 1024 / 1024)} MB`;
     const used = process.memoryUsage();
