@@ -1,3 +1,4 @@
+import { createRequire } from "module";
 import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 import { useBus } from "../bus.js";
@@ -273,12 +274,20 @@ async function createCdkDeployments() {
   });
 }
 
+async function importToolkitAssetManifest() {
+  const cdkToolkitUrl = await import.meta.resolve!("@aws-cdk/toolkit-lib");
+  const require = createRequire(fileURLToPath(cdkToolkitUrl));
+  return import(
+    pathToFileURL(require.resolve("@aws-cdk/cdk-assets-lib")).href
+  );
+}
+
 async function buildAndPublishAssets(
   deployment: any,
   stackArtifact: CloudFormationStackArtifact
 ) {
   const { AssetManifestArtifact } = await import("aws-cdk-lib/cx-api");
-  const { AssetManifest } = await import("cdk-assets");
+  const { AssetManifest } = await importToolkitAssetManifest();
   for (const artifact of stackArtifact.dependencies) {
     if (!AssetManifestArtifact.isAssetManifestArtifact(artifact)) continue;
     const manifest = AssetManifest.fromFile(artifact.file);
