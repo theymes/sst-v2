@@ -7,7 +7,7 @@
   "name": "sst",
   "version": "2.49.8",
   "bin": {
-    "sst": "cli/sst.js"
+    "sst": "dist/cli/sst.js"
   },
   "description": "A CLI to help deploy SST apps.",
   "type": "module",
@@ -24,14 +24,14 @@
     "directory": "packages/cli"
   },
   "exports": {
-    "./constructs/deprecated": "./constructs/deprecated/index.js",
-    "./constructs/future": "./constructs/future/index.js",
-    "./constructs": "./constructs/index.js",
-    "./context": "./context/index.js",
-    "./node/future/*": "./node/future/*/index.js",
-    "./node/*": "./node/*/index.js",
-    ".": "./index.js",
-    "./*": "./*"
+    "./constructs/deprecated": "./dist/constructs/deprecated/index.js",
+    "./constructs/future": "./dist/constructs/future/index.js",
+    "./constructs": "./dist/constructs/index.js",
+    "./context": "./dist/context/index.js",
+    "./node/future/*": "./dist/node/future/*/index.js",
+    "./node/*": "./dist/node/*/index.js",
+    ".": "./dist/index.js",
+    "./*": "./dist/*"
   },
   "homepage": "https://sst.dev",
   "dependencies": {
@@ -145,7 +145,7 @@
   "bugs": {
     "url": "https://github.com/sst/v2/issues"
   },
-  "main": "index.js",
+  "main": "dist/index.js",
   "directories": {
     "test": "test"
   },
