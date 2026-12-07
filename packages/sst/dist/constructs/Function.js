@@ -12,6 +12,7 @@ import { toCdkDuration } from "./util/duration.js";
 import { getBindingEnvironments, getBindingPermissions, getBindingReferencedSecrets, } from "./util/binding.js";
 import { attachPermissionsToRole } from "./util/permission.js";
 import * as functionUrlCors from "./util/functionUrlCors.js";
+import { functionLogGroupName } from "./util/functionLogGroupName.js";
 import url from "url";
 import { useDeferredTasks } from "./deferred_task.js";
 import { useProject } from "../project.js";
@@ -20,8 +21,8 @@ import { useRuntimeHandlers } from "../runtime/handlers.js";
 import { createAppContext } from "./context.js";
 import { useWarning } from "./util/warning.js";
 import { Architecture, AssetCode, Code, Function as CDKFunction, FunctionUrlAuthType, Handler as CDKHandler, LayerVersion, Runtime as CDKRuntime, Tracing, InvokeMode, } from "aws-cdk-lib/aws-lambda";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
-import { Token, Size as CDKSize, Duration as CDKDuration, IgnoreMode, CustomResource, } from "aws-cdk-lib/core";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { RemovalPolicy, Token, Size as CDKSize, Duration as CDKDuration, IgnoreMode, CustomResource, } from "aws-cdk-lib/core";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import { Platform } from "aws-cdk-lib/aws-ecr-assets";
@@ -115,6 +116,18 @@ export class Function extends CDKFunction {
         const isLiveDevEnabled = app.mode === "dev" && (props.enableLiveDev === false ? false : true);
         Function.validateHandlerSet(id, props);
         Function.validateVpcSettings(id, props);
+        // Create the log group with CDK instead of passing "logRetention" to the
+        // CDK function, which creates a Custom::LogRetention resource backed by a
+        // singleton Lambda. The group is parented to "scope" because "this" is not
+        // available before "super". An explicit "logGroup" prop wins.
+        const logGroup = props.logGroup ??
+            (logRetention === undefined
+                ? undefined
+                : new LogGroup(scope, `${id}LogGroup`, {
+                    logGroupName: functionLogGroupName({ functionName, scope, id }),
+                    retention: logRetention,
+                    removalPolicy: RemovalPolicy.DESTROY,
+                }));
         // Handle inactive stacks
         if (!stack.isActive) {
             // Note: need to override runtime as CDK does not support inline code
@@ -132,8 +145,10 @@ export class Function extends CDKFunction {
                 tracing,
                 environment: props.environment,
                 layers: Function.buildLayers(scope, id, props),
-                logRetention,
-                logRetentionRetryOptions: logRetention && { maxRetries: 100 },
+                // "props" contains the SST string version of "logRetention", clear it
+                // so CDK does not create a Custom::LogRetention resource
+                logRetention: undefined,
+                logGroup,
             });
         }
         // Handle local development (ie. sst start)
@@ -186,8 +201,10 @@ export class Function extends CDKFunction {
                 timeout,
                 tracing,
                 environment: props.environment,
-                logRetention,
-                logRetentionRetryOptions: logRetention && { maxRetries: 100 },
+                // "props" contains the SST string version of "logRetention", clear it
+                // so CDK does not create a Custom::LogRetention resource
+                logRetention: undefined,
+                logGroup,
                 retryAttempts: 0,
                 ...(debugOverrideProps || {}),
             });
@@ -235,8 +252,10 @@ export class Function extends CDKFunction {
                 timeout,
                 tracing,
                 environment: props.environment,
-                logRetention,
-                logRetentionRetryOptions: logRetention && { maxRetries: 100 },
+                // "props" contains the SST string version of "logRetention", clear it
+                // so CDK does not create a Custom::LogRetention resource
+                logRetention: undefined,
+                logGroup,
             });
             useDeferredTasks().add(async () => {
                 if (props.runtime === "container")

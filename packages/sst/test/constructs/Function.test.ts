@@ -6,6 +6,8 @@ import {
   countResources,
   countResourcesLike,
   hasResource,
+  hasResourceTemplate,
+  getResources,
   stringLike,
   ABSENT,
   createApp,
@@ -19,6 +21,8 @@ import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as sns from "aws-cdk-lib/aws-sns";
 import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as logs from "aws-cdk-lib/aws-logs";
+import { Construct } from "constructs";
 import * as apig from "aws-cdk-lib/aws-apigatewayv2";
 import {
   Api,
@@ -409,16 +413,26 @@ test("logRetention-undefined", async () => {
     handler: "test/lambda.handler",
   });
   countResources(stack, "Custom::LogRetention", 0);
+  countResources(stack, "AWS::Logs::LogGroup", 0);
 });
 
 test("logRetention-one-week", async () => {
   const stack = new Stack(await createApp(), "stack");
   new Function(stack, "Function", {
     handler: "test/lambda.handler",
+    functionName: "my-function",
     logRetention: "one_week",
   });
-  hasResource(stack, "Custom::LogRetention", {
+  countResources(stack, "Custom::LogRetention", 0);
+  countResources(stack, "AWS::Logs::LogGroup", 1);
+  hasResource(stack, "AWS::Logs::LogGroup", {
+    LogGroupName: "/theymes/lambda/my-function",
     RetentionInDays: 7,
+  });
+  const [logGroupId] = Object.keys(getResources(stack, "AWS::Logs::LogGroup"));
+  hasResource(stack, "AWS::Lambda::Function", {
+    FunctionName: "my-function",
+    LoggingConfig: objectLike({ LogGroup: { Ref: logGroupId } }),
   });
 });
 
@@ -428,8 +442,110 @@ test("logRetention-infinite", async () => {
     handler: "test/lambda.handler",
     logRetention: "infinite",
   });
-  hasResource(stack, "Custom::LogRetention", {
+  countResources(stack, "Custom::LogRetention", 0);
+  hasResource(stack, "AWS::Logs::LogGroup", {
     RetentionInDays: ABSENT,
+  });
+});
+
+test("logRetention: log group is deleted with the function", async () => {
+  const stack = new Stack(await createApp(), "stack");
+  new Function(stack, "Function", {
+    handler: "test/lambda.handler",
+    logRetention: "one_month",
+  });
+  hasResourceTemplate(stack, "AWS::Logs::LogGroup", {
+    DeletionPolicy: "Delete",
+    UpdateReplacePolicy: "Delete",
+  });
+});
+
+test("logRetention: function role can write to the log group", async () => {
+  const stack = new Stack(await createApp(), "stack");
+  new Function(stack, "Function", {
+    handler: "test/lambda.handler",
+    logRetention: "one_month",
+  });
+  const [logGroupId] = Object.keys(getResources(stack, "AWS::Logs::LogGroup"));
+  hasResource(stack, "AWS::IAM::Policy", {
+    PolicyDocument: {
+      Statement: arrayWith(
+        objectLike({
+          Action: arrayWith("logs:PutLogEvents"),
+          Effect: "Allow",
+          Resource: objectLike({
+            "Fn::GetAtt": arrayWith(logGroupId),
+          }),
+        })
+      ),
+    },
+  });
+});
+
+test("logRetention: log group name of unnamed function includes the stack and path", async () => {
+  const stack = new Stack(await createApp(), "stack");
+  new Function(stack, "Function", {
+    handler: "test/lambda.handler",
+    logRetention: "one_month",
+  });
+  hasResource(stack, "AWS::Logs::LogGroup", {
+    LogGroupName: "/theymes/lambda/test-app-stack/Function",
+  });
+});
+
+test("logRetention: unnamed functions in different scopes get different log group names", async () => {
+  const stack = new Stack(await createApp(), "stack");
+  new Function(stack, "Function", {
+    handler: "test/lambda.handler",
+    logRetention: "one_month",
+  });
+  new Function(new Construct(stack, "Group"), "Function", {
+    handler: "test/lambda.handler",
+    logRetention: "one_month",
+  });
+  const names = Object.values(getResources(stack, "AWS::Logs::LogGroup")).map(
+    (resource) => resource.Properties.LogGroupName
+  );
+  expect(names).toHaveLength(2);
+  expect(new Set(names).size).toBe(2);
+  names.forEach((name) =>
+    expect(name).toMatch(/^\/theymes\/lambda\/test-app-stack\//)
+  );
+});
+
+test("logRetention: log group name never uses characters CloudWatch rejects", async () => {
+  const stack = new Stack(await createApp(), "stack");
+  new Function(stack, "Function:A", {
+    handler: "test/lambda.handler",
+    logRetention: "one_month",
+  });
+  new Function(stack, "Function_A", {
+    handler: "test/lambda.handler",
+    logRetention: "one_month",
+  });
+  const names = Object.values(getResources(stack, "AWS::Logs::LogGroup")).map(
+    (resource) => resource.Properties.LogGroupName
+  );
+  expect(new Set(names).size).toBe(2);
+  names.forEach((name) => expect(name).toMatch(/^[A-Za-z0-9_\-/.#]+$/));
+});
+
+test("logRetention: explicit logGroup is used and no log group is created", async () => {
+  const stack = new Stack(await createApp(), "stack");
+  const logGroup = new logs.LogGroup(stack, "CustomLogGroup", {
+    retention: logs.RetentionDays.ONE_DAY,
+  });
+  new Function(stack, "Function", {
+    handler: "test/lambda.handler",
+    logRetention: "one_month",
+    logGroup,
+  });
+  countResources(stack, "AWS::Logs::LogGroup", 1);
+  countResources(stack, "Custom::LogRetention", 0);
+  hasResource(stack, "AWS::Lambda::Function", {
+    LoggingConfig: objectLike({
+      LogGroup: { Ref: stack.getLogicalId(logGroup.node.defaultChild as any) },
+    }),
   });
 });
 
