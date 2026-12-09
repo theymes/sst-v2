@@ -62,15 +62,24 @@ export async function metadata() {
   });
 
   const key = `stackMetadata/app.${project.config.name}/stage.${project.config.stage}/`;
-  const list = await s3.send(
-    new ListObjectsV2Command({
-      Prefix: key,
-      Bucket: bootstrap.bucket,
-    })
-  );
+  const contents = [];
+  let continuationToken: string | undefined;
+  do {
+    const list = await s3.send(
+      new ListObjectsV2Command({
+        Prefix: key,
+        Bucket: bootstrap.bucket,
+        ContinuationToken: continuationToken,
+      })
+    );
+    contents.push(...(list.Contents ?? []));
+    continuationToken = list.IsTruncated
+      ? list.NextContinuationToken
+      : undefined;
+  } while (continuationToken);
   const result = Object.fromEntries(
     await Promise.all(
-      list.Contents?.map(async (obj) => {
+      contents.map(async (obj) => {
         const stackID = obj.Key?.split("/").pop();
         const result = await s3.send(
           new GetObjectCommand({
@@ -79,11 +88,11 @@ export async function metadata() {
           })
         );
         const body = await result.Body!.transformToString();
-        return [stackID, JSON.parse(body) as Metadata];
-      }) || []
+        return [stackID, JSON.parse(body) as Metadata[]];
+      })
     )
   );
-  Logger.debug("Fetched metadata from", list.KeyCount, "stacks");
+  Logger.debug("Fetched metadata from", contents.length, "stacks");
   return result as Record<string, Metadata[]>;
 }
 
