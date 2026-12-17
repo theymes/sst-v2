@@ -231,3 +231,38 @@ export const useFunctionBuilder = lazy(() => {
 
   return result;
 });
+
+export async function prebuildDevFunctions() {
+  const functions = useFunctions();
+  const ids = Object.entries(functions.all)
+    .filter(([, props]) => props.runtime?.startsWith("nodejs") && props.handler)
+    .map(([id]) => id);
+  if (ids.length === 0) return;
+  const builder = useFunctionBuilder();
+  const { Colors } = await import("../cli/colors.js");
+  Colors.line(Colors.primary(`➜ `), `Prebuilding ${ids.length} functions`);
+  let finished = 0;
+  let failed = 0;
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const result = await builder.artifact(id);
+        if (!result) failed++;
+      } catch (err) {
+        failed++;
+        Logger.debug("Prebuild failed", id, err);
+      } finally {
+        finished++;
+        if (finished % 25 === 0 || finished === ids.length) {
+          Logger.debug("Prebuilt", finished, "of", ids.length, "functions");
+        }
+      }
+    })
+  );
+  Colors.line(
+    Colors.primary(`➜ `),
+    failed === 0
+      ? `Prebuilt ${ids.length} functions`
+      : `Prebuilt ${ids.length - failed} functions, ${failed} failed`
+  );
+}

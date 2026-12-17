@@ -71,4 +71,5 @@ export declare const useFunctionBuilder: () => {
     artifact: (functionID: string) => Artifact | Promise<Artifact | undefined>;
     build: (functionID: string) => Promise<Artifact | undefined>;
 };
+export declare function prebuildDevFunctions(): Promise<void>;
 export {};

@@ -196,6 +196,15 @@ export const dev = (program: Program) =>
           let lastDeployed: string;
           let isWorking = false;
           let isDirty = false;
+          let prebuildStarted = false;
+
+          function startPrebuild() {
+            if (prebuildStarted) return;
+            prebuildStarted = true;
+            void import("../../runtime/handlers.js").then((mod) =>
+              mod.prebuildDevFunctions()
+            );
+          }
 
           async function build() {
             const { Stacks } = await import("../../stacks/index.js");
@@ -231,6 +240,7 @@ export const dev = (program: Program) =>
               Logger.debug("Checksum", "next", next, "old", lastDeployed);
               if (next === lastDeployed) {
                 spinner.succeed(Colors.dim(" Built with no changes"));
+                startPrebuild();
                 isWorking = false;
                 if (isDirty) build();
                 return;
@@ -243,6 +253,7 @@ export const dev = (program: Program) =>
                 spinner.succeed(Colors.dim(` Built`));
                 Colors.gap();
               }
+              startPrebuild();
               deploy(assembly);
             } catch (ex: any) {
               isWorking = false;

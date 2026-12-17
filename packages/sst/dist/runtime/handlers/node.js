@@ -42,41 +42,42 @@ export const useNodeHandler = () => {
         canHandle: (input) => input.startsWith("nodejs"),
         startWorker: async (input) => {
             const workers = await useRuntimeWorkers();
-            new Promise(async () => {
-                const environment = {
-                    ...input.environment,
-                    IS_LOCAL: "true",
-                };
-                if (typeof environment.NODE_OPTIONS === "string") {
-                    const nodeOptions = nodeOptionsForWorker(environment.NODE_OPTIONS);
-                    if (nodeOptions) {
-                        environment.NODE_OPTIONS = nodeOptions;
-                    }
-                    else {
-                        delete environment.NODE_OPTIONS;
-                    }
+            const environment = {
+                ...input.environment,
+                IS_LOCAL: "true",
+            };
+            if (typeof environment.NODE_OPTIONS === "string") {
+                const nodeOptions = nodeOptionsForWorker(environment.NODE_OPTIONS);
+                if (nodeOptions) {
+                    environment.NODE_OPTIONS = nodeOptions;
                 }
-                const worker = new Worker(url.fileURLToPath(new URL("../../support/nodejs-runtime/index.mjs", import.meta.url)), {
-                    env: environment,
-                    execArgv: ["--enable-source-maps"],
-                    workerData: input,
-                    stderr: true,
-                    stdin: true,
-                    stdout: true,
-                });
-                worker.stdout.on("data", (data) => {
-                    workers.stdout(input.workerID, data.toString());
-                });
-                worker.stderr.on("data", (data) => {
-                    workers.stdout(input.workerID, data.toString());
-                });
-                worker.on("exit", () => workers.exited(input.workerID));
-                threads.set(input.workerID, worker);
+                else {
+                    delete environment.NODE_OPTIONS;
+                }
+            }
+            const worker = new Worker(url.fileURLToPath(new URL("../../support/nodejs-runtime/index.mjs", import.meta.url)), {
+                env: environment,
+                execArgv: ["--enable-source-maps"],
+                workerData: input,
+                stderr: true,
+                stdin: true,
+                stdout: true,
             });
+            worker.stdout.on("data", (data) => {
+                workers.stdout(input.workerID, data.toString());
+            });
+            worker.stderr.on("data", (data) => {
+                workers.stdout(input.workerID, data.toString());
+            });
+            worker.on("exit", () => workers.exited(input.workerID));
+            threads.set(input.workerID, worker);
         },
         stopWorker: async (workerID) => {
             const worker = threads.get(workerID);
-            await worker?.terminate();
+            if (!worker)
+                return;
+            threads.delete(workerID);
+            await worker.terminate();
         },
         build: async (input) => {
             const parsed = path.parse(input.props.handler);

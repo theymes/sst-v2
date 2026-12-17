@@ -4,15 +4,27 @@ import { IoTClient, DescribeEndpointCommand } from "@aws-sdk/client-iot";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 
+const POINTER_BYTES = 32 * 1024;
+const ACK_BUDGET_MS = 30_000;
+const FRAGMENT_TTL_MS = 5_000;
+const CONNECT_TIMEOUT_MS = 10_000;
+const PUBLISH_TIMEOUT_MS = 10_000;
+
 const s3 = new S3Client({});
-const client = new IoTClient({});
-const response = await client.send(
-  new DescribeEndpointCommand({ endpointType: "iot:Data-ATS" })
-);
-const endpoint = response.endpointAddress;
+
+let endpoint = process.env.SST_IOT_ENDPOINT;
+if (!endpoint) {
+  const client = new IoTClient({});
+  const response = await client.send(
+    new DescribeEndpointCommand({ endpointType: "iot:Data-ATS" })
+  );
+  endpoint = response.endpointAddress;
+}
+if (!endpoint) throw new Error("IoT endpoint address not found");
 
 const workerID = crypto.randomBytes(16).toString("hex");
 const PREFIX = `/sst/${process.env.SST_APP}/${process.env.SST_STAGE}`;
@@ -58,14 +70,46 @@ const ENVIRONMENT = Object.fromEntries(
 
 const device = new iot.device({
   protocol: "wss",
-  debug: true,
+  debug: false,
   host: endpoint,
-  region: ENVIRONMENT.AWS_REGION,
+  region: process.env.AWS_REGION,
 });
-device.on("error", console.log);
-device.on("connect", console.log);
-device.subscribe(`${PREFIX}/events/${workerID}`, {
-  qos: 1,
+
+await new Promise<void>((resolve, reject) => {
+  let settled = false;
+  const timer = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    reject(new Error("Timed out connecting to AWS IoT"));
+  }, CONNECT_TIMEOUT_MS);
+  device.on("connect", () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    resolve();
+  });
+  device.on("error", (err: Error) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    reject(err);
+  });
+});
+
+await new Promise<void>((resolve, reject) => {
+  const timer = setTimeout(
+    () => reject(new Error("Timed out subscribing to live lambda events")),
+    CONNECT_TIMEOUT_MS
+  );
+  device.subscribe(
+    `${PREFIX}/events/${workerID}`,
+    { qos: 1 },
+    (err?: Error) => {
+      clearTimeout(timer);
+      if (err) reject(err);
+      else resolve();
+    }
+  );
 });
 
 interface Fragment {
@@ -76,93 +120,127 @@ interface Fragment {
 }
 
 const fragments = new Map<string, Map<number, Fragment>>();
+const fragmentTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-let onMessage: (evt: any) => void;
+let onMessage: (evt: any) => void = () => {};
 
 device.on("message", async (_topic, buffer: Buffer) => {
   const fragment = JSON.parse(buffer.toString()) as Fragment;
-  console.log("Got fragment", fragment.id, fragment.index);
   let pending = fragments.get(fragment.id);
   if (!pending) {
     pending = new Map();
     fragments.set(fragment.id, pending);
+    fragmentTimers.set(
+      fragment.id,
+      setTimeout(() => {
+        fragments.delete(fragment.id);
+        fragmentTimers.delete(fragment.id);
+      }, FRAGMENT_TTL_MS)
+    );
   }
   pending.set(fragment.index, fragment);
 
-  if (pending.size === fragment.count) {
-    console.log("Got all fragments", fragment.id);
-    fragments.delete(fragment.id);
-    const data = [...pending.values()]
-      .sort((a, b) => a.index - b.index)
-      .map((item) => item.data)
-      .join("");
-    const evt = JSON.parse(data);
-    if (evt.type === "pointer") {
-      console.log("Got pointer", evt.properties);
-
-      const result = await s3.send(
-        new GetObjectCommand({
-          Key: evt.properties.key,
-          Bucket: evt.properties.bucket,
-        })
-      );
-      const str = await result.Body!.transformToString();
-      onMessage(JSON.parse(str));
-      await s3.send(
+  if (pending.size !== fragment.count) return;
+  const timer = fragmentTimers.get(fragment.id);
+  if (timer) clearTimeout(timer);
+  fragmentTimers.delete(fragment.id);
+  fragments.delete(fragment.id);
+  const data = [...pending.values()]
+    .sort((a, b) => a.index - b.index)
+    .map((item) => item.data)
+    .join("");
+  const evt = JSON.parse(data);
+  if (evt.type === "pointer") {
+    const result = await s3.send(
+      new GetObjectCommand({
+        Key: evt.properties.key,
+        Bucket: evt.properties.bucket,
+      })
+    );
+    const str = await result.Body!.transformToString();
+    onMessage(JSON.parse(str));
+    await s3
+      .send(
         new DeleteObjectCommand({
           Key: evt.properties.key,
           Bucket: evt.properties.bucket,
         })
-      );
-      return;
-    }
-    onMessage(evt);
+      )
+      .catch(() => {});
+    return;
   }
+  onMessage(evt);
 });
 
 export async function handler(event: any, context: any) {
-  const result = await new Promise<any>((r) => {
-    const timeout = setTimeout(() => {
-      r({
-        type: "function.timeout",
-      });
-    }, 5 * 1000);
+  const requestID = context.awsRequestId as string;
+  let settled = false;
+  let acked = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const result = await new Promise<any>((resolve) => {
     onMessage = (evt) => {
+      if (settled) return;
+      const properties = evt?.properties ?? {};
+      if (properties.workerID !== workerID) return;
+      if (properties.requestID !== requestID) return;
       if (evt.type === "function.ack") {
-        if (evt.properties.workerID === workerID) {
-          clearTimeout(timeout);
-        }
+        acked = true;
+        if (timer) clearTimeout(timer);
+        return;
       }
-      if (["function.success", "function.error"].includes(evt.type)) {
-        if (evt.properties.workerID === workerID) {
-          clearTimeout(timeout);
-          r(evt);
-        }
+      if (evt.type === "function.success" || evt.type === "function.error") {
+        settled = true;
+        if (timer) clearTimeout(timer);
+        resolve(evt);
       }
     };
-    for (const fragment of encode({
+
+    encode({
       type: "function.invoked",
       properties: {
         workerID: workerID,
-        requestID: context.awsRequestId,
+        requestID,
         functionID: process.env.SST_FUNCTION_ID,
         deadline: context.getRemainingTimeInMillis(),
         event,
         context,
         env: ENVIRONMENT,
       },
-    })) {
-      device.publish(`${PREFIX}/events`, JSON.stringify(fragment), { qos: 1 });
-    }
+    })
+      .then((fragments) => publishAll(fragments))
+      .then(() => {
+        if (settled || acked) return;
+        timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          resolve({ type: "function.timeout" });
+        }, ACK_BUDGET_MS);
+      })
+      .catch((err: any) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        resolve({
+          type: "function.error",
+          properties: {
+            errorType: "Error",
+            errorMessage: err?.message ?? String(err),
+            trace: typeof err?.stack === "string" ? err.stack.split("\n") : [],
+          },
+        });
+      });
   });
 
   console.log("Got result", result.type);
 
-  if (result.type === "function.timeout")
-    return {
-      statusCode: 500,
-      body: "This function is in live debug mode but did not get a response from your machine. If you do have an `sst dev` session running and this is the first time you have ever run SST in this AWS account, it can take 10 minutes for AWS to provision the underlying infrastructure. Check back shortly.",
-    };
+  if (result.type === "function.timeout") {
+    const error = new Error(
+      "Live lambda did not get an acknowledgement from sst dev within 30 seconds."
+    );
+    error.name = "LiveLambdaTimeout";
+    throw error;
+  }
 
   if (result.type === "function.success") {
     return result.properties.body;
@@ -176,15 +254,51 @@ export async function handler(event: any, context: any) {
   }
 }
 
-function encode(input: any) {
+async function encode(input: any) {
   const json = JSON.stringify(input);
-  const parts = json.match(/.{1,100000}/g);
-  if (!parts) return [];
-  const id = Math.random().toString();
-  return parts.map((part, index) => ({
-    id,
-    index,
-    count: parts?.length,
-    data: part,
-  }));
+  const id = crypto.randomBytes(16).toString("hex");
+  if (json.length > POINTER_BYTES) {
+    const bucket = process.env.SST_BOOTSTRAP_BUCKET;
+    if (!bucket) throw new Error("SST_BOOTSTRAP_BUCKET is not set");
+    const key = `pointers/${id}`;
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: json,
+      })
+    );
+    return [
+      {
+        id,
+        index: 0,
+        count: 1,
+        data: JSON.stringify({
+          type: "pointer",
+          properties: { key, bucket },
+        }),
+      },
+    ];
+  }
+  return [{ id, index: 0, count: 1, data: json }];
+}
+
+function publishAll(
+  parts: { id: string; index: number; count: number; data: string }[]
+) {
+  return Promise.all(parts.map((part) => publishMessage(JSON.stringify(part))));
+}
+
+function publishMessage(payload: string) {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("IoT publish timed out")),
+      PUBLISH_TIMEOUT_MS
+    );
+    device.publish(`${PREFIX}/events`, payload, { qos: 1 }, (err?: Error) => {
+      clearTimeout(timer);
+      if (err) reject(err);
+      else resolve();
+    });
+  });
 }
