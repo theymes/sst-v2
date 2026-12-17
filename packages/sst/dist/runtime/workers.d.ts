@@ -1,3 +1,4 @@
+import { Events } from "../bus.js";
 declare module "../bus.js" {
     interface Events {
         "worker.started": {
@@ -23,6 +24,7 @@ declare module "../bus.js" {
 interface Worker {
     workerID: string;
     functionID: string;
+    env: Record<string, string>;
 }
 export declare const useRuntimeWorkers: () => Promise<{
     fromID(workerID: string): Worker;
@@ -30,7 +32,7 @@ export declare const useRuntimeWorkers: () => Promise<{
     stdout(workerID: string, message: string): void;
     exited(workerID: string): void;
     subscribe: <Type extends "worker.started" | "worker.stopped" | "worker.exited" | "worker.stdout">(type: Type, cb: (payload: import("../bus.js").EventPayload<Type>) => void) => {
-        type: keyof import("../bus.js").Events;
+        type: keyof Events;
         cb: (payload: any) => void;
     };
 }>;

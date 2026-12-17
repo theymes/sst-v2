@@ -13,7 +13,7 @@ declare module "../bus.js" {
         };
     }
 }
-interface BuildInput {
+export interface BuildInput {
     functionID: string;
     mode: "deploy" | "start";
     out: string;
@@ -37,6 +37,12 @@ export interface RuntimeHandler {
     stopWorker: (workerID: string) => Promise<void>;
     shouldBuild: (input: ShouldBuildInput) => boolean;
     canHandle: (runtime: string) => boolean;
+    reuse?: (input: BuildInput) => Promise<{
+        type: "success";
+        handler: string;
+        sourcemap?: string;
+    } | undefined>;
+    forgetReuseStats?: () => void;
     build: (input: BuildInput) => Promise<{
         type: "success";
         handler: string;
@@ -58,6 +64,12 @@ export declare const useRuntimeHandlers: () => {
         errors: string[];
     } | {
         out: string;
+        reused: boolean;
+        type: "success";
+        handler: string;
+        sourcemap?: string | undefined;
+    } | {
+        out: string;
         sourcemap: string | undefined;
         type: "success";
         handler: string;
@@ -66,9 +78,11 @@ export declare const useRuntimeHandlers: () => {
 interface Artifact {
     out: string;
     handler: string;
+    reused?: boolean;
 }
 export declare const useFunctionBuilder: () => {
     artifact: (functionID: string) => Artifact | Promise<Artifact | undefined>;
     build: (functionID: string) => Promise<Artifact | undefined>;
 };
+export declare function prebuildDevFunctions(): Promise<void>;
 export {};

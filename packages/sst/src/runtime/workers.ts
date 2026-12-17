@@ -1,8 +1,24 @@
-import { useBus } from "../bus.js";
-import { useFunctionBuilder, useRuntimeHandlers } from "./handlers.js";
-import { useRuntimeServerConfig } from "./server.js";
+import { Events, useBus } from "../bus.js";
 import { useFunctions } from "../constructs/Function.js";
+import { Logger } from "../logger.js";
+import { Semaphore } from "../util/semaphore.js";
 import { lazy } from "../util/lazy.js";
+import { useFunctionBuilder, useRuntimeHandlers } from "./handlers.js";
+import {
+  ACK_BUDGET_MS,
+  currentGeneration,
+  deliver,
+  discardPoll,
+  expiryReason,
+  failFunction,
+  failHeld,
+  hold,
+  isHeld,
+  watchFailure,
+  whenPollingAfter,
+  workerError,
+} from "./invocations.js";
+import { useRuntimeServerConfig } from "./server.js";
 
 declare module "../bus.js" {
   export interface Events {
@@ -30,58 +46,192 @@ declare module "../bus.js" {
 interface Worker {
   workerID: string;
   functionID: string;
+  env: Record<string, string>;
 }
+
+const IMPORT_SLOTS = 4;
 
 export const useRuntimeWorkers = lazy(async () => {
   const workers = new Map<string, Worker>();
+  const starting = new Map<string, Promise<void>>();
+  const epochs = new Map<string, number>();
+  const restarting = new Set<string>();
+  const lastRequestId = new Map<string, string>();
+  const tails = new Map<string, Promise<void>>();
+  const importSlots = new Semaphore(IMPORT_SLOTS);
   const bus = useBus();
   const handlers = useRuntimeHandlers();
   const builder = useFunctionBuilder();
   const server = await useRuntimeServerConfig();
 
-  handlers.subscribe("function.build.success", async (evt) => {
-    for (const [_, worker] of workers) {
-      if (worker.functionID === evt.properties.functionID) {
-        const props = useFunctions().fromID(worker.functionID);
-        if (!props) return;
-        const handler = handlers.for(props.runtime!);
-        await handler?.stopWorker(worker.workerID);
-        bus.publish("worker.stopped", worker);
-      }
+  function stringEnv(env: Record<string, unknown>) {
+    const result: Record<string, string> = {};
+    for (const [key, value] of Object.entries(env)) {
+      if (typeof value === "string") result[key] = value;
     }
+    return result;
+  }
+
+  function beginWorker(
+    functionID: string,
+    env: Record<string, string>,
+    requestID: string
+  ) {
+    if (workers.has(functionID)) return Promise.resolve();
+    const current = starting.get(functionID);
+    if (current) return current;
+    const pending = startOnce(functionID, env, requestID).finally(() => {
+      if (starting.get(functionID) === pending) starting.delete(functionID);
+    });
+    starting.set(functionID, pending);
+    return pending;
+  }
+
+  async function startOnce(
+    functionID: string,
+    env: Record<string, string>,
+    requestID: string
+  ) {
+    const epoch = (epochs.get(functionID) ?? 0) + 1;
+    epochs.set(functionID, epoch);
+    const props = useFunctions().fromID(functionID);
+    if (!props?.runtime) {
+      throw new Error("Function is not registered for live development");
+    }
+    const handler = handlers.for(props.runtime);
+    const build = await builder.artifact(functionID);
+    if (epochs.get(functionID) !== epoch) return;
+    if (!build) throw new Error("Function build failed");
+    const unlock = await importSlots.lock();
+    try {
+      if (epochs.get(functionID) !== epoch) return;
+      workers.set(functionID, { workerID: functionID, functionID, env });
+      if (requestID) lastRequestId.set(functionID, requestID);
+      discardPoll(functionID);
+      const seen = currentGeneration(functionID);
+      const failure = watchFailure(functionID);
+      const polling = whenPollingAfter(functionID, seen);
+      const started = handler
+        .startWorker({
+          ...build,
+          workerID: functionID,
+          functionID,
+          environment: env,
+          url: `${server.url}/${functionID}/${server.API_VERSION}`,
+          runtime: props.runtime,
+        })
+        .catch((err: unknown) => {
+          if (epochs.get(functionID) !== epoch) return;
+          const message = err instanceof Error ? err.message : String(err);
+          failFunction(functionID, workerError(message));
+        });
+      try {
+        await Promise.race([polling, failure.promise]);
+        void started;
+        if (epochs.get(functionID) !== epoch) return;
+        bus.publish("worker.started", { workerID: functionID, functionID });
+      } catch (err) {
+        if (epochs.get(functionID) !== epoch) return;
+        workers.delete(functionID);
+        throw err instanceof Error
+          ? err
+          : new Error("Worker exited before it started polling");
+      } finally {
+        failure.cancel();
+      }
+    } finally {
+      unlock();
+    }
+  }
+
+  async function waitForPoll(
+    functionID: string,
+    seen: number,
+    tracked: ReturnType<typeof hold>
+  ) {
+    const remaining = Math.min(
+      tracked.receivedAt + ACK_BUDGET_MS - Date.now(),
+      tracked.deadlineAt - Date.now()
+    );
+    if (remaining <= 0) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), remaining);
+    });
+    const generation = await Promise.race([
+      whenPollingAfter(functionID, seen),
+      timeout,
+    ]);
+    if (timer) clearTimeout(timer);
+    return generation;
+  }
+
+  async function handleInvocation(evt: Events["function.invoked"]) {
+    const tracked = hold(evt);
+    try {
+      await beginWorker(evt.functionID, stringEnv(evt.env), evt.requestID);
+      let seen = 0;
+      while (isHeld(tracked)) {
+        const generation = await waitForPoll(evt.functionID, seen, tracked);
+        if (!isHeld(tracked)) return;
+        if (generation === undefined) {
+          const reason =
+            expiryReason(tracked) ??
+            "Live lambda acknowledgement budget elapsed";
+          failHeld(tracked, workerError(reason));
+          return;
+        }
+        seen = generation;
+        if (deliver(tracked)) {
+          lastRequestId.set(evt.functionID, evt.requestID);
+          return;
+        }
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      failHeld(tracked, workerError(message));
+    }
+  }
+
+  handlers.subscribe("function.build.success", async (evt) => {
+    const functionID = evt.properties.functionID;
+    const worker = workers.get(functionID);
+    if (!worker) return;
+    epochs.set(functionID, (epochs.get(functionID) ?? 0) + 1);
+    failFunction(functionID, workerError("Function was rebuilt"));
+    const env = worker.env;
+    workers.delete(functionID);
+    starting.delete(functionID);
+    const props = useFunctions().fromID(functionID);
+    const runtime = props?.runtime ? handlers.for(props.runtime) : undefined;
+    restarting.add(functionID);
+    try {
+      await runtime?.stopWorker(functionID);
+    } finally {
+      restarting.delete(functionID);
+    }
+    bus.publish("worker.stopped", { workerID: functionID, functionID });
+    void beginWorker(
+      functionID,
+      env,
+      lastRequestId.get(functionID) ?? ""
+    ).catch((err) => {
+      Logger.debug("Failed to restart worker", functionID, err);
+    });
   });
 
-  const lastRequestId = new Map<string, string>();
-  bus.subscribe("function.invoked", async (evt) => {
-    bus.publish("function.ack", {
-      functionID: evt.properties.functionID,
-      workerID: evt.properties.workerID,
-    });
-    lastRequestId.set(evt.properties.workerID, evt.properties.requestID);
-    let worker = workers.get(evt.properties.workerID);
-    if (worker) return;
-    const props = useFunctions().fromID(evt.properties.functionID);
-    if (!props) return;
-    const handler = handlers.for(props.runtime!);
-    if (!handler) return;
-    const build = await builder.artifact(evt.properties.functionID);
-    if (!build) return;
-    await handler.startWorker({
-      ...build,
-      workerID: evt.properties.workerID,
-      functionID: evt.properties.functionID,
-      environment: evt.properties.env,
-      url: `${server.url}/${evt.properties.workerID}/${server.API_VERSION}`,
-      runtime: props.runtime!,
-    });
-    workers.set(evt.properties.workerID, {
-      workerID: evt.properties.workerID,
-      functionID: evt.properties.functionID,
-    });
-    bus.publish("worker.started", {
-      workerID: evt.properties.workerID,
-      functionID: evt.properties.functionID,
-    });
+  handlers.subscribe("function.build.failed", async (evt) => {
+    const message = evt.properties.errors.join("\n") || "Function build failed";
+    failFunction(evt.properties.functionID, workerError(message));
+  });
+
+  bus.subscribe("function.invoked", (evt) => {
+    const functionID = evt.properties.functionID;
+    const prev = tails.get(functionID) ?? Promise.resolve();
+    const run = prev
+      .catch(() => undefined)
+      .then(() => handleInvocation(evt.properties));
+    tails.set(functionID, run);
   });
 
   return {
@@ -92,19 +242,26 @@ export const useRuntimeWorkers = lazy(async () => {
       return lastRequestId.get(workerID);
     },
     stdout(workerID: string, message: string) {
-      const worker = workers.get(workerID)!;
+      const worker = workers.get(workerID);
+      if (!worker) return;
       bus.publish("worker.stdout", {
         ...worker,
         message: message.trim(),
-        requestID: lastRequestId.get(workerID)!,
+        requestID: lastRequestId.get(workerID) ?? "",
       });
     },
     exited(workerID: string) {
+      if (restarting.has(workerID)) return;
       const existing = workers.get(workerID);
       if (!existing) return;
+      epochs.set(workerID, (epochs.get(workerID) ?? 0) + 1);
       workers.delete(workerID);
-      lastRequestId.delete(workerID);
-      bus.publish("worker.exited", existing);
+      starting.delete(workerID);
+      failFunction(workerID, workerError("Worker exited"));
+      bus.publish("worker.exited", {
+        workerID,
+        functionID: existing.functionID,
+      });
     },
     subscribe: bus.forward(
       "worker.started",

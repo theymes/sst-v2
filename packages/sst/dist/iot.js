@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { IoTClient, DescribeEndpointCommand } from "@aws-sdk/client-iot";
 import { useAWSClient, useAWSCredentials } from "./credentials.js";
 import { VisibleError } from "./error.js";
@@ -18,7 +19,9 @@ import iot from "aws-iot-device-sdk";
 import { useBus } from "./bus.js";
 import { useProject } from "./project.js";
 import { useBootstrap } from "./bootstrap.js";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client, } from "@aws-sdk/client-s3";
+const POINTER_BYTES = 32 * 1024;
+const FRAGMENT_TTL_MS = 5_000;
 export const useIOT = lazy(async () => {
     const bus = useBus();
     const endpoint = await useIOTEndpoint();
@@ -27,10 +30,9 @@ export const useIOT = lazy(async () => {
     const bootstrap = await useBootstrap();
     const s3 = useAWSClient(S3Client);
     async function encode(input) {
-        const id = Math.random().toString();
+        const id = crypto.randomBytes(16).toString("hex");
         const json = JSON.stringify(input);
-        if (json.length > 1024 * 1024 * 3) {
-            // upload to s3
+        if (json.length > POINTER_BYTES) {
             const key = `pointers/${id}`;
             await s3.send(new PutObjectCommand({
                 Bucket: bootstrap.bucket,
@@ -52,16 +54,14 @@ export const useIOT = lazy(async () => {
                 },
             ];
         }
-        const parts = json.match(/.{1,50000}/g);
-        if (!parts)
-            return [];
-        Logger.debug("Encoded iot message into", parts?.length, "parts");
-        return parts.map((part, index) => ({
-            id,
-            index,
-            count: parts?.length,
-            data: part,
-        }));
+        return [
+            {
+                id,
+                index: 0,
+                count: 1,
+                data: json,
+            },
+        ];
     }
     /*
     console.log(endpoint, creds);
@@ -92,19 +92,44 @@ export const useIOT = lazy(async () => {
     conn.connect();
     console.log(device2);
     */
-    const device = new iot.device({
+    const clientId = `sst-${project.config.name}-${project.config.stage}`
+        .replace(/[^A-Za-z0-9:_-]/g, "-")
+        .slice(0, 128);
+    const mqttOptions = {
         protocol: "wss",
         host: endpoint,
         region: project.config.region,
+        clientId,
         accessKeyId: creds.accessKeyId,
         secretKey: creds.secretAccessKey,
         sessionToken: creds.sessionToken,
-        reconnectPeriod: 1,
+        reconnectPeriod: 1000,
         keepalive: 60,
-    });
+    };
+    const device = new iot.device(mqttOptions);
+    function applyCredentials(next) {
+        mqttOptions.accessKeyId = next.accessKeyId;
+        mqttOptions.secretKey = next.secretAccessKey;
+        mqttOptions.sessionToken = next.sessionToken;
+    }
+    function scheduleRefresh(expiration) {
+        if (!expiration)
+            return;
+        const delay = Math.max(expiration.getTime() - Date.now() - 60_000, 5_000);
+        setTimeout(() => {
+            void useAWSCredentials()
+                .then((next) => {
+                applyCredentials(next);
+                scheduleRefresh(next.expiration);
+            })
+                .catch((err) => Logger.debug("Failed to refresh IoT credentials", err));
+        }, delay);
+    }
+    scheduleRefresh(creds.expiration);
     const PREFIX = `/sst/${project.config.name}/${project.config.stage}`;
     device.subscribe(`${PREFIX}/events`, { qos: 1 });
     const fragments = new Map();
+    const fragmentTimers = new Map();
     device.on("connect", () => {
         Logger.debug("IoT connected");
     });
@@ -113,10 +138,36 @@ export const useIOT = lazy(async () => {
     });
     device.on("close", () => {
         Logger.debug("IoT closed");
+        void useAWSCredentials()
+            .then((next) => applyCredentials(next))
+            .catch((err) => Logger.debug("Failed to refresh IoT credentials", err));
     });
     device.on("reconnect", () => {
         Logger.debug("IoT reconnecting...");
     });
+    async function receive(data) {
+        let evt = JSON.parse(data);
+        if (evt.type === "pointer") {
+            const pointer = evt.properties;
+            const result = await s3.send(new GetObjectCommand({
+                Key: pointer.key,
+                Bucket: pointer.bucket,
+            }));
+            const body = await result.Body?.transformToString();
+            if (!body)
+                return;
+            evt = JSON.parse(body);
+            await s3
+                .send(new DeleteObjectCommand({
+                Key: pointer.key,
+                Bucket: pointer.bucket,
+            }))
+                .catch((err) => Logger.debug("Failed to delete IoT pointer", err));
+        }
+        if (evt.sourceID === bus.sourceID)
+            return;
+        bus.publish(evt.type, evt.properties);
+    }
     device.on("message", (_topic, buffer) => {
         const fragment = JSON.parse(buffer.toString());
         if (!fragment.id) {
@@ -127,19 +178,25 @@ export const useIOT = lazy(async () => {
         if (!pending) {
             pending = new Map();
             fragments.set(fragment.id, pending);
+            fragmentTimers.set(fragment.id, setTimeout(() => {
+                fragments.delete(fragment.id);
+                fragmentTimers.delete(fragment.id);
+                Logger.debug("Dropping incomplete IoT message", fragment.id);
+            }, FRAGMENT_TTL_MS));
         }
         pending.set(fragment.index, fragment);
-        if (pending.size === fragment.count) {
-            const data = [...pending.values()]
-                .sort((a, b) => a.index - b.index)
-                .map((item) => item.data)
-                .join("");
-            fragments.delete(fragment.id);
-            const evt = JSON.parse(data);
-            if (evt.sourceID === bus.sourceID)
-                return;
-            bus.publish(evt.type, evt.properties);
-        }
+        if (pending.size !== fragment.count)
+            return;
+        const timer = fragmentTimers.get(fragment.id);
+        if (timer)
+            clearTimeout(timer);
+        fragmentTimers.delete(fragment.id);
+        fragments.delete(fragment.id);
+        const data = [...pending.values()]
+            .sort((a, b) => a.index - b.index)
+            .map((item) => item.data)
+            .join("");
+        void receive(data);
     });
     return {
         prefix: PREFIX,
@@ -150,11 +207,14 @@ export const useIOT = lazy(async () => {
                 sourceID: bus.sourceID,
             };
             for (const fragment of await encode(payload)) {
-                await new Promise((r) => {
+                await new Promise((resolve, reject) => {
                     device.publish(topic, JSON.stringify(fragment), {
                         qos: 1,
-                    }, () => {
-                        r();
+                    }, (err) => {
+                        if (err)
+                            reject(err);
+                        else
+                            resolve();
                     });
                 });
             }
