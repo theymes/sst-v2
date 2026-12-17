@@ -32,7 +32,7 @@ declare module "../bus.js" {
   }
 }
 
-interface BuildInput {
+export interface BuildInput {
   functionID: string;
   mode: "deploy" | "start";
   out: string;
@@ -59,6 +59,15 @@ export interface RuntimeHandler {
   stopWorker: (workerID: string) => Promise<void>;
   shouldBuild: (input: ShouldBuildInput) => boolean;
   canHandle: (runtime: string) => boolean;
+  reuse?: (input: BuildInput) => Promise<
+    | {
+        type: "success";
+        handler: string;
+        sourcemap?: string;
+      }
+    | undefined
+  >;
+  forgetReuseStats?: () => void;
   build: (input: BuildInput) => Promise<
     | {
         type: "success";
@@ -107,6 +116,30 @@ export const useRuntimeHandlers = lazy(() => {
           };
         const handler = result.for(func.runtime!);
         const out = path.join(project.paths.artifacts, functionID);
+        if (
+          mode === "start" &&
+          handler.reuse &&
+          !func.hooks?.beforeBuild &&
+          !func.hooks?.afterBuild
+        ) {
+          const reused = await handler.reuse({
+            functionID,
+            out,
+            mode,
+            props: func,
+          });
+          if (reused) {
+            await linkCopyFiles(project.paths.root, func, out, mode);
+            Logger.debug("Reusing built function", functionID);
+            return {
+              ...reused,
+              out,
+              reused: true,
+            };
+          }
+        }
+
+        Logger.debug("Building function", functionID);
         await fs.rm(out, { recursive: true, force: true });
         await fs.mkdir(out, { recursive: true });
 
@@ -126,32 +159,7 @@ export const useRuntimeHandlers = lazy(() => {
           });
           return built;
         }
-        if (func.copyFiles) {
-          await Promise.all(
-            func.copyFiles.map(async (entry) => {
-              const fromPath = path.join(project.paths.root, entry.from);
-              const to = entry.to || entry.from;
-              if (path.isAbsolute(to))
-                throw new Error(
-                  `Copy destination path "${to}" must be relative`
-                );
-              const toPath = path.join(out, to);
-              if (mode === "deploy")
-                await fs.cp(fromPath, toPath, {
-                  recursive: true,
-                });
-              if (mode === "start") {
-                try {
-                  const dir = path.dirname(toPath);
-                  await fs.mkdir(dir, { recursive: true });
-                  await fs.symlink(fromPath, toPath);
-                } catch (ex) {
-                  Logger.debug("Failed to symlink", fromPath, toPath, ex);
-                }
-              }
-            })
-          );
-        }
+        await linkCopyFiles(project.paths.root, func, out, mode);
 
         if (func.hooks?.afterBuild) await func.hooks.afterBuild(func, out);
 
@@ -169,7 +177,6 @@ export const useRuntimeHandlers = lazy(() => {
       }
       const promise = task();
       pendingBuilds.set(functionID, promise);
-      Logger.debug("Building function", functionID);
       try {
         return await promise;
       } finally {
@@ -184,6 +191,7 @@ export const useRuntimeHandlers = lazy(() => {
 interface Artifact {
   out: string;
   handler: string;
+  reused?: boolean;
 }
 
 export const useFunctionBuilder = lazy(() => {
@@ -213,6 +221,7 @@ export const useFunctionBuilder = lazy(() => {
   const watcher = useWatcher();
   watcher.subscribe("file.changed", async (evt) => {
     try {
+      handlers.for("nodejs").forgetReuseStats?.();
       const functions = useFunctions();
       for (const [functionID, info] of Object.entries(functions.all)) {
         const handler = handlers.for(info.runtime!);
@@ -243,11 +252,13 @@ export async function prebuildDevFunctions() {
   Colors.line(Colors.primary(`➜ `), `Prebuilding ${ids.length} functions`);
   let finished = 0;
   let failed = 0;
+  let unchanged = 0;
   await Promise.all(
     ids.map(async (id) => {
       try {
         const result = await builder.artifact(id);
         if (!result) failed++;
+        else if (result.reused) unchanged++;
       } catch (err) {
         failed++;
         Logger.debug("Prebuild failed", id, err);
@@ -261,8 +272,46 @@ export async function prebuildDevFunctions() {
   );
   Colors.line(
     Colors.primary(`➜ `),
-    failed === 0
-      ? `Prebuilt ${ids.length} functions`
-      : `Prebuilt ${ids.length - failed} functions, ${failed} failed`
+    prebuildSummary(ids.length, failed, unchanged)
+  );
+}
+
+function prebuildSummary(total: number, failed: number, unchanged: number) {
+  const parts = [`Prebuilt ${total - failed} functions`];
+  if (unchanged > 0) {
+    parts.push(unchanged === total ? "all unchanged" : `${unchanged} unchanged`);
+  }
+  if (failed > 0) parts.push(`${failed} failed`);
+  return parts.join(", ");
+}
+
+async function linkCopyFiles(
+  root: string,
+  func: FunctionProps,
+  out: string,
+  mode: BuildInput["mode"]
+) {
+  if (!func.copyFiles) return;
+  await Promise.all(
+    func.copyFiles.map(async (entry) => {
+      const fromPath = path.join(root, entry.from);
+      const to = entry.to || entry.from;
+      if (path.isAbsolute(to))
+        throw new Error(`Copy destination path "${to}" must be relative`);
+      const toPath = path.join(out, to);
+      if (mode === "deploy")
+        await fs.cp(fromPath, toPath, {
+          recursive: true,
+        });
+      if (mode === "start") {
+        try {
+          const dir = path.dirname(toPath);
+          await fs.mkdir(dir, { recursive: true });
+          await fs.symlink(fromPath, toPath);
+        } catch (ex) {
+          Logger.debug("Failed to symlink", fromPath, toPath, ex);
+        }
+      }
+    })
   );
 }
