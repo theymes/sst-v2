@@ -213,6 +213,10 @@ export class Function extends CDKFunction {
                 if (app.isRunningSSTTest())
                     return;
                 const bootstrap = await useBootstrap();
+                const { useIOTEndpoint } = await import("../iot.js");
+                const endpoint = await useIOTEndpoint();
+                this.addEnvironment("SST_IOT_ENDPOINT", endpoint);
+                this.addEnvironment("SST_BOOTSTRAP_BUCKET", bootstrap.bucket);
                 const bootstrapBucketArn = `arn:${Stack.of(this).partition}:s3:::${bootstrap.bucket}`;
                 this.attachPermissions([
                     new PolicyStatement({

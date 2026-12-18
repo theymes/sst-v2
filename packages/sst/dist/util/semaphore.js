@@ -20,7 +20,10 @@ export class Semaphore {
                 resolve(unlock);
             }
             else {
-                this.queue.push(unlock);
+                // Hand this waiter the released lock. Pushing `unlock` runs it
+                // immediately and never resolves the waiter, so everything past
+                // maxLocks hangs forever.
+                this.queue.push(resolve);
             }
         });
     }
