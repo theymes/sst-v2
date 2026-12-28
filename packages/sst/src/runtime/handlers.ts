@@ -16,6 +16,7 @@ import { usePythonHandler } from "./handlers/python.js";
 import { useRustHandler } from "./handlers/rust.js";
 import { lazy } from "../util/lazy.js";
 import { Semaphore } from "../util/semaphore.js";
+import { recentInvokedFunctionIds } from "./devInvocations.js";
 
 declare module "../bus.js" {
   export interface Events {
@@ -243,13 +244,20 @@ export const useFunctionBuilder = lazy(() => {
 
 export async function prebuildDevFunctions() {
   const functions = useFunctions();
+  const recent = await recentInvokedFunctionIds();
   const ids = Object.entries(functions.all)
-    .filter(([, props]) => props.runtime?.startsWith("nodejs") && props.handler)
+    .filter(
+      ([id, props]) =>
+        recent.has(id) && props.runtime?.startsWith("nodejs") && props.handler
+    )
     .map(([id]) => id);
-  if (ids.length === 0) return;
   const builder = useFunctionBuilder();
   const { Colors } = await import("../cli/colors.js");
-  Colors.line(Colors.primary(`➜ `), `Prebuilding ${ids.length} functions`);
+  Colors.line(
+    Colors.primary(`➜ `),
+    `Prebuilding ${ids.length} functions invoked in the last 5 days`
+  );
+  if (ids.length === 0) return;
   let finished = 0;
   let failed = 0;
   let unchanged = 0;

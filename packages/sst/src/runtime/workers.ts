@@ -18,6 +18,7 @@ import {
   whenPollingAfter,
   workerError,
 } from "./invocations.js";
+import { noteDevInvocation } from "./devInvocations.js";
 import { useRuntimeServerConfig } from "./server.js";
 
 declare module "../bus.js" {
@@ -227,6 +228,7 @@ export const useRuntimeWorkers = lazy(async () => {
 
   bus.subscribe("function.invoked", (evt) => {
     const functionID = evt.properties.functionID;
+    noteDevInvocation(functionID);
     const prev = tails.get(functionID) ?? Promise.resolve();
     const run = prev
       .catch(() => undefined)

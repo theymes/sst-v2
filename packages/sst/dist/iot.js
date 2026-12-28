@@ -92,7 +92,10 @@ export const useIOT = lazy(async () => {
     conn.connect();
     console.log(device2);
     */
-    const clientId = `sst-${project.config.name}-${project.config.stage}`
+    // One connection per client id. sst dev and each sst bind must not share one,
+    // or AWS IoT disconnects the others and live invokes never reach the workers.
+    // The id stays on mqttOptions, so a reconnect of this process reuses it.
+    const clientId = `sst-${project.config.name}-${project.config.stage}-${process.pid}-${crypto.randomBytes(4).toString("hex")}`
         .replace(/[^A-Za-z0-9:_-]/g, "-")
         .slice(0, 128);
     const mqttOptions = {

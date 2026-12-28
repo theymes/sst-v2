@@ -5,6 +5,7 @@ import { Semaphore } from "../util/semaphore.js";
 import { lazy } from "../util/lazy.js";
 import { useFunctionBuilder, useRuntimeHandlers } from "./handlers.js";
 import { ACK_BUDGET_MS, currentGeneration, deliver, discardPoll, expiryReason, failFunction, failHeld, hold, isHeld, watchFailure, whenPollingAfter, workerError, } from "./invocations.js";
+import { noteDevInvocation } from "./devInvocations.js";
 import { useRuntimeServerConfig } from "./server.js";
 const IMPORT_SLOTS = 4;
 export const useRuntimeWorkers = lazy(async () => {
@@ -175,6 +176,7 @@ export const useRuntimeWorkers = lazy(async () => {
     });
     bus.subscribe("function.invoked", (evt) => {
         const functionID = evt.properties.functionID;
+        noteDevInvocation(functionID);
         const prev = tails.get(functionID) ?? Promise.resolve();
         const run = prev
             .catch(() => undefined)
